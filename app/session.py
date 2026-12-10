@@ -60,7 +60,6 @@ class Session:
         self.confirmed_fraud: set[str] = set()
         self.slots: dict[int, Slot] = {}
         self.pending: set[int] = set()
-        self.given_up: set[int] = set()
         self._worker: asyncio.Task | None = None
         self._timer: asyncio.TimerHandle | None = None
         self.last_activity = loop.time()
@@ -103,8 +102,8 @@ class Session:
         if slot is not None:                                  # duplicate, pending or done
             if slot.fp != fp:
                 return Stored(409, {"error": "PAYLOAD_MISMATCH"})
-            return await self._wait(slot)
-        if seq < self.next_seq:                               # the night moved past it
+            return await self._wait(slot, now + self.budget_s)      # its own budget, not the first copy's
+        if seq < self.next_seq:                               # given up: the night moved past it
             return Stored(409, {"error": "STALE_SEQ"})
 
         slot = Slot(seq, fp, ev, now, now + self.budget_s, loop.create_future())
@@ -116,12 +115,12 @@ class Session:
             except Exception:
                 log.exception("session %s: prefetch failed", self.id)
         self._kick()
-        return await self._wait(slot)
+        return await self._wait(slot, slot.deadline)
 
-    async def _wait(self, slot: Slot) -> Stored:
+    async def _wait(self, slot: Slot, deadline: float) -> Stored:
         if slot.future.done():
             return slot.future.result()
-        remaining = max(0.1, slot.deadline - asyncio.get_running_loop().time()) + 0.5
+        remaining = max(0.1, deadline - asyncio.get_running_loop().time()) + 0.5
         try:
             return await asyncio.wait_for(asyncio.shield(slot.future), timeout=remaining)
         except asyncio.TimeoutError:
@@ -152,7 +151,6 @@ class Session:
             now = loop.time()
             if now >= deadline:
                 low = min(s.seq for s in waiting)
-                self.given_up.update(range(self.next_seq, low))
                 log.info("session %s: gave up seq %s..%s", self.id, self.next_seq, low - 1)
                 self.next_seq = low
                 continue

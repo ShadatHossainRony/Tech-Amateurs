@@ -3,7 +3,7 @@
 Night file format = the organizers' Night 0 format:
   {"waves": [{"kind": "ooo", "order": [4, 3]}, ...],
    "deliveries": [{"event": {...} | "raw": "<body>", "wave": "seq"|"ooo", "block": 0,
-                   "status": 200, "body": {...}}, ...]}
+                   "status": 200, "body": {...}}, ..., {"sleep": 2.0}, ...]}
 "seq" deliveries are sent one at a time; consecutive "ooo" deliveries of one block are sent
 concurrently in the wave's order with a small stagger.
 
@@ -141,6 +141,10 @@ async def replay(night: dict, client: httpx.AsyncClient, fresh_sessions: bool = 
     i = 0
     while i < len(deliveries):
         d = deliveries[i]
+        if "sleep" in d and "event" not in d and "raw" not in d:   # {"sleep": seconds}: simulate a pause
+            await asyncio.sleep(float(d["sleep"]))
+            i += 1
+            continue
         if d.get("wave") == "ooo":
             block = d.get("block", 0)
             group = []
