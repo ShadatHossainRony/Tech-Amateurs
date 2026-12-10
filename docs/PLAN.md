@@ -16,15 +16,15 @@ A task is marked done only after its **verification** has actually passed.
 | T02 | 1 | Team decisions (stack ✅, combination ✅, OpenAI ✅, VPS ✅, repo/video ✅) | Critical | all | 10m | T01 | [x] |
 | T02b | 2 | README + docs (this plan), team review | Critical | all | 10m | T02 | [~] review |
 | T03 | 3 | Scaffold repo + `/health` deployed on HTTPS (VPS) | Must | uptime | 15m | T02 | [~] |
-| T04 | 4 | OpenAI latency/accuracy spike → team picks model | Must | RE 14, Conseq 12 | 15m | `OPENAI_API_KEY` in `.env` | [!] needs key |
+| T04 | 4 | OpenAI latency/accuracy spike → team picks model *(compiler agent)* | Must | RE 14, Conseq 12 | 15m | `OPENAI_API_KEY` in `.env` | [!] needs key |
 | T05 | 5 | Request validation (all 400 codes) | Must | Validation 7 | 20m | T03 | [ ] |
 | T06 | 6 | Session: reorder, gap timer, duplicates, 409s, worker | Must | OOO 12, Idem 9, Conc 12, Iso 6 | 30m | T03 | [ ] |
 | T07 | 7 | Ledger + decision pipeline + verdicts | Must | Ledger 10, Conseq 12 | 30m | T06 | [ ] |
 | T08 | 8 | Rule engine (operators, strict types, severity) | Must | RE 14 | 15m | — | [ ] |
 | T09 | 9 | Keyword table, facts resolver, 49 features | Must | Facts 18 | 35m | T07 | [ ] |
 | T10 | 10 | Replay harness + Night 0 green with fixture rules | Must | all | 15m | T05–T09 | [ ] |
-| T11 | 11 | LLM rule compiler (prompt, schema, guards, cache, deadline) | Must | RE, Facts, Conseq | 45m | T04, T08 | [ ] |
-| T12 | 12 | Compiler eval corpus (~40 rules) + accuracy run | High | RE, Conseq | 25m | T11 | [ ] |
+| T11 | 11 | LLM rule compiler (prompt, schema, guards, cache, deadline) *(compiler agent)* | Must | RE, Facts, Conseq | 45m | T04, T08 | [ ] |
+| T12 | 12 | Compiler eval corpus (~40 rules) + accuracy run *(compiler agent)* | High | RE, Conseq | 25m | T11 | [ ] |
 | T13 | 13 | Synthetic nights (ledger, verdicts, freeze, capacity, errors, OOO) | High | all | 25m | T10 | [ ] |
 | T14 | 14 | Deploy full service + load/concurrency test on live URL | Must | Conc, Iso, uptime | 20m | T10, T11 | [ ] |
 | T15 | 15 | Hardening: compile retries, disk cache, eviction | Nice | uptime, RE | 10m | T11 | [ ] |
@@ -226,13 +226,17 @@ Checklist:
 
 ## 4. Agent plan
 
-| Agent | Work | Starts | Inputs | Output |
-|---|---|---|---|---|
-| Lead (Claude, main session) | Steps 3–11, 14–16, integration, reviews | now | docs/ | the service |
-| Subagent A | Compiler eval corpus (Step 12 data) | after `keywords.py` exists (~19:20) | SPEC §8–9, keywords.py | `tests/compiler_eval/corpus.jsonl` |
-| Subagent B | Synthetic nights (Step 13 data) | after the data model is fixed (~19:30) | SPEC §3–8, Night 0 format | `tests/nights/*.json` |
+| Agent | Branch | Work | Output |
+|---|---|---|---|
+| Lead (Claude, this session) | `feat/core-engine` | Steps 5–10, 13, 14–16: validation, session, ledger, pipeline, rule engine, features, replay harness, integration, deploy | the service |
+| Compiler agent (Claude, teammate's account) | `feat/rule-compiler` | Steps 4, 11, 12: `app/rules/{keywords,schema,prompt,guards,compiler}.py`, spike, eval corpus. Brief: [`BRIEF_RULE_COMPILER.md`](BRIEF_RULE_COMPILER.md) | the compiler + `docs/COMPILER.md` |
+| Subagent B (from this session) | — | Synthetic nights (Step 13 data), after the data model is fixed (~19:30) | `tests/nights/*.json` |
 
-Subagent output is **reviewed** before being trusted; neither subagent edits `app/`.
+* **Interface contract:** BRIEF §3. Until the compiler branch merges, the core engine uses a fixtures-only stand-in
+  with the same interface.
+* **Merge order:** `feat/rule-compiler` publishes `keywords.py` first (~19:20) → the lead merges it early → final
+  merge of both branches into `main` at ~20:45, followed by Night 0 with the live LLM (Checkpoint B).
+* Everything another agent produces is **reviewed in this session** before it is trusted.
 
 ---
 
@@ -242,3 +246,5 @@ Subagent output is **reviewed** before being trusted; neither subagent edits `ap
 |---|---|---|
 | 18:40 | Plan created | — |
 | 18:45 | LLM provider → OpenAI; hosting → team VPS (Compose + Caddy); repo and video → team lead | Team decisions |
+| 18:50 | Step 3 local part done: scaffold + docs committed (`f13f0ca`) and pushed to `github.com/ShadatHossainRony/Tech-Amateurs` (remote uses SSH) | HTTPS push had no credentials; SSH key works |
+| 19:00 | Work split: compiler (T04, T11, T12) → second Claude agent on `feat/rule-compiler` per `docs/BRIEF_RULE_COMPILER.md`; core → this session on `feat/core-engine` | Parallel branches |
