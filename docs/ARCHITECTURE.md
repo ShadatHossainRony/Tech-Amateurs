@@ -119,7 +119,7 @@ sequenceDiagram
     participant P as Pipeline
     G->>H: POST seq 4 (arrives first)
     H->>S: validate, then submit(seq 4)
-    S-->>S: store slot 4, start one gap timer for seq 3
+    Note over S: slot 4 waits, one gap timer for seq 3
     G->>H: POST seq 3 (within 100 ms)
     H->>S: submit(seq 3)
     S->>W: seq 3 is next, run

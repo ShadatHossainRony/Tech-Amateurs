@@ -75,10 +75,11 @@ flowchart TD
     C -- "yes" --> C1["DECLINE · ACCOUNT_FROZEN"]
     C -- "no" --> D{"Available ≥ amount?"}
     D -- "no" --> D1["DECLINE · INSUFFICIENT_FUNDS"]
-    D -- "yes" --> E["Rule engine<br/>facts for every enabled rule<br/>priority order · stop · most severe wins"]
-    E --> T{"8 s budget<br/>still left?"}
+    D -- "yes" --> R["Wait for the live ruleset<br/>bounded by the event's budget"]
+    R --> T{"Budget<br/>still left?"}
     T -- "no" --> T1["Drop with no effect · 503<br/>(the grader ignores late answers)"]
-    T -- "yes" --> F{"HOLD, and this Dhaka hour's<br/>analyst capacity used up?"}
+    T -- "yes" --> E["Rule engine<br/>facts for every enabled rule<br/>priority order · stop · most severe wins"]
+    E --> F{"HOLD, and this Dhaka hour's<br/>analyst capacity used up?"}
     F -- "yes" --> F1["APPROVE · HOLD_CAPACITY_EXCEEDED"]
     F -- "no" --> G{"DECLINE by a rule<br/>that freezes?"}
     G -- "yes" --> G1["Add FREEZE action"]
