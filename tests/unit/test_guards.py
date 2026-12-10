@@ -119,3 +119,17 @@ def test_undefined_note_numbers_count():
     text = "If failed logins in the 35 minutes before this event are 3 or more"
     r = rule({"fact": "UNDEFINED:failed logins in the 35 minutes before this event", "op": "gte", "value": 3})
     assert guards.check_numbers(text, r) == []
+
+
+def test_eval_corpus_is_self_consistent():
+    """Every expected answer in the eval corpus is valid and passes the guards unchanged."""
+    from app.rules import schema
+    lines = (ROOT / "tests" / "compiler_eval" / "corpus.jsonl").read_text(encoding="utf-8").splitlines()
+    cases = [json.loads(x) for x in lines if x.strip()]
+    assert len(cases) >= 40
+    assert len({c["id"] for c in cases}) == len(cases)
+    for c in cases:
+        assert schema.validate(c["expected"]) == [], c["id"]
+        res = guards.check(c["text"], copy.deepcopy(c["expected"]))
+        assert res.problems == [] and res.notes == [], c["id"]
+        assert schema.same_rule(res.compiled, c["expected"]), c["id"]
