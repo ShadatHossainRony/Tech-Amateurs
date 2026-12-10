@@ -35,7 +35,21 @@ Owner: rule-compiler branch (`feat/rule-compiler`). Interface: `docs/BRIEF_RULE_
 
 `python scripts/spike_compile.py [--models A B C] [--runs 5]`: 5 runs × 3 Night 0 texts per model through the full compile path (fixtures and cache bypassed).
 
-_Pending: needs `OPENAI_API_KEY` in `.env`._
+Run 19:33 BST. The key can use 100 models. Candidates: 2 fast non-reasoning models and 4 reasoning models at
+`reasoning_effort=low`. Timeout 6 s. Each model ran in its own process, all at the same time.
+
+| model | kind | effort | exact | failed | retries | guard problems kept | outcome overrides | p50 ms | p95 ms | max ms |
+|---|---|---|---|---|---|---|---|---|---|---|
+| gpt-4.1-mini | chat | - | 15/15 | 0 | 0 | 0 | 0 | 2187 | 2312 | 2328 |
+| gpt-4.1 | chat | - | 15/15 | 0 | 0 | 0 | 0 | 1234 | 1485 | 1485 |
+| gpt-5-mini | reasoning | low | 15/15 | 0 | 0 | 0 | 0 | 2500 | 3516 | 3531 |
+| gpt-5.4-mini | reasoning | low | 15/15 | 0 | 0 | 0 | 0 | 1625 | 2109 | 2125 |
+| gpt-5.5 | reasoning | low | 15/15 | 0 | 0 | 0 | 0 | 2140 | 3890 | 4515 |
+| gpt-6.2-sol | reasoning | low | 15/15 | 0 | 0 | 0 | 0 | 2578 | 3344 | 5313 |
+
+No model rejected a parameter, and strict Structured Outputs worked for all of them (no JSON-mode fallback).
+**Caveat:** the 3 Night 0 texts are also few-shot examples in the system prompt, so this spike only shows that
+the models can reproduce them. It cannot tell the models apart. The corpus eval below is the deciding data.
 
 **The team picks the model.** Set `NW_MODEL` (and `NW_REASONING_EFFORT` for a reasoning model).
 
@@ -43,7 +57,30 @@ _Pending: needs `OPENAI_API_KEY` in `.env`._
 
 `python -m tests.compiler_eval.run_eval --model <model>`
 
-_Pending: runs on the chosen model once the key is available._
+Run 19:35 BST on all six spike candidates, so the team can choose with real data. 57 cases, concurrency 6,
+fresh compiles (no fixtures, no cache), each model in its own process at the same time.
+
+| model | kind | exact | p50 ms | p95 ms | max ms | retries | guard problems kept | mismatches |
+|---|---|---|---|---|---|---|---|---|
+| gpt-4.1-mini | chat | 55/57 (96.5 %) | 1734 | 3593 | 4703 | 2 | 1 | c19, c32 |
+| gpt-4.1 | chat | 56/57 (98.2 %) | 1046 | 3343 | 3609 | 0 | 0 | c39 |
+| gpt-5-mini | reasoning, low | 57/57 (100 %) | 2094 | 4109 | 4703 | 0 | 0 | none |
+| gpt-5.4-mini | reasoning, low | 57/57 (100 %) | 1562 | 3156 | 3562 | 0 | 0 | none |
+| gpt-5.5 | reasoning, low | 57/57 (100 %) | 2250 | 4125 | 4844 | 0 | 0 | none |
+| gpt-6.2-sol | reasoning, low | 57/57 (100 %) | 2328 | 4344 | 5469 | 0 | 0 | none |
+
+Failures:
+* **gpt-4.1-mini c19** ("the date this customer first paid this payee is equal to null"): produced
+  `counterparty.first_seen_days is_missing` instead of `event.counterparty.first_seen eq null`. Wrong keyword and
+  wrong operator. No guard can catch this.
+* **gpt-4.1-mini c32** (distinct senders to the payee, 30 minutes, current counts): produced
+  `f.senders_to_cp_60m` instead of `f.cp_senders_30m`. The number guard caught it ("30 not used"), but the retry
+  still got it wrong, so the best candidate was kept with a guard problem. This is a near-twin error.
+* **gpt-4.1 c39** ("the payee's country is \"IN\""): produced `event.merchant.country` instead of UNDEFINED.
+  That is the "closest keyword" mistake the prompt forbids. No guard can catch it.
+
+Caveat: 57 cases is a small sample, and four models are tied at 100 %. A tie at 100 % says the corpus does not
+separate them, not that they are perfect.
 
 **The corpus's expected outputs need human review.** I wrote them by following SPEC §9 to the letter, and a unit
 test checks that each is valid and passes every guard unchanged. That proves they are consistent, not that they
