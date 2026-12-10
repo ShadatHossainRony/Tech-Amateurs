@@ -247,6 +247,7 @@ Checklist:
 | 18:40 | Plan created | — |
 | 18:45 | LLM provider → OpenAI; hosting → team VPS (Compose + Caddy); repo and video → team lead | Team decisions |
 | 18:50 | Step 3 local part done: scaffold + docs committed (`f13f0ca`) and pushed to `github.com/ShadatHossainRony/Tech-Amateurs` (remote uses SSH) | HTTPS push had no credentials; SSH key works |
+| 19:38 | Restart persistence verified: restarted container (new process 19:36:30) and a fresh local process both served all 10 cached rules with 0 LLM calls, 146/146 checks. Independent synthetic nights (1322 checks) all pass; replay harness now rejects extra fact keys | — |
 | 19:40 | Model chosen (gpt-5.4-mini, low). Live Docker tests with real LLM compiles: 146/146 checks; hard compiler set 15/16 (miss is equivalent) | T04 done |
 | 19:25 | Compiler branch merged into `feat/core-engine` (132 tests pass). Production-like run verified: prod deps only, Night 0 40/40, missing key fails safely, load test clean | Next: key in `.env` → model spike → local Docker run → in-depth tests |
 | 19:20 | Core engine done on `feat/core-engine`: T05–T10 verified (109 tests incl. Night 0 = 40/40 checks, live-server replay, load test 6 nights × 30-burst with no errors). Compiler branch's keywords/schema/guards merged early; keyword sets identical | Ahead of plan (Checkpoint A was 20:20) |
