@@ -283,3 +283,12 @@ async def test_llm_errors_fail_cleanly_with_backoff(cfg):
     out = await comp.get_ruleset(ruleset(("R-A", 1, True, TEXT_A))).get(0.5)
     assert out["failed"] == ["R-A"]
     assert len(client.calls) == n  # backing off, no new LLM storm
+
+
+def test_chosen_model_is_treated_as_reasoning(cfg):
+    """The team chose gpt-5.4-mini (19:37): it must get reasoning_effort, not temperature/seed."""
+    comp = RuleCompiler(dataclasses.replace(cfg, model="gpt-5.4-mini"), client=FakeClient())
+    assert comp._is_reasoning()
+    p = comp._params("x", None)
+    assert p["reasoning_effort"] == cfg.reasoning_effort and "temperature" not in p and "seed" not in p
+    assert not RuleCompiler(dataclasses.replace(cfg, model="gpt-4.1"), client=FakeClient())._is_reasoning()

@@ -158,7 +158,12 @@ Pick the one keyword whose meaning fits the phrase exactly. Near-twins differ on
 - failed logins of the customer: f.failed_25m (25 minutes) vs f.failed_logins_20m / _30m / _45m / _60m. Failed logins of the DEVICE: f.dev_fail_30m.
 - outgoing payments (transfers, MFS cash-outs, card payments or bill payments) count: f.out_cnt_60m (60 minutes) vs f.out_count_10m / _15m / _20m / _25m / _30m.
 - outgoing payment sums: f.out_sum_15m / _30m / _60m / _90m (current does NOT count) vs f.out_sum_30m_inc (current event ALSO counts: "counting this one", "including this one").
-- distinct senders to this payee account: f.payers_60m (60 min, current does NOT count) vs f.senders_to_cp_60m (60 min, current counts) vs f.senders_15m (15 min, current counts) vs f.cp_senders_30m (30 min, current counts).
+- number of different accounts that sent transfers to this payee account (distinct event.account_id over transfers to the same counterparty.account_id). Their names are irregular; all four are DEFINED keywords:
+  15 minutes, current event counts -> f.senders_15m
+  30 minutes, current event counts -> f.cp_senders_30m
+  60 minutes, current event counts -> f.senders_to_cp_60m
+  60 minutes, current event does NOT count -> f.payers_60m
+  Only other windows or other current-event combinations are UNDEFINED.
 - card payments of the same card: f.card_cnt_5m (5 min), f.card_count_10m (10 min), f.card_txn_15m (15 min), f.card_30m (30 min); small ones (amount at most 100): f.small_card_10m.
 - largest card payment: f.card_max_30m (current does NOT count) vs f.card_max_120m (current counts).
 - MFS cash-outs: f.cash_count_60m (same CUSTOMER, 60 min) vs f.cashouts_10m (same ACCOUNT, 10 min); f.cash_max_45m largest; f.agents_90m distinct agents (current counts).
