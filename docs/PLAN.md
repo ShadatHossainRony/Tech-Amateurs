@@ -248,6 +248,7 @@ Checklist:
 | 18:45 | LLM provider → OpenAI; hosting → team VPS (Compose + Caddy); repo and video → team lead | Team decisions |
 | 18:50 | Step 3 local part done: scaffold + docs committed (`f13f0ca`) and pushed to `github.com/ShadatHossainRony/Tech-Amateurs` (remote uses SSH) | HTTPS push had no credentials; SSH key works |
 | 19:45 | Domain set: `tech-amateurs.shadathossainrony.dev` (Caddyfile, compose, .env.example, runbook, README). DNS A record still missing | Waiting on DNS |
+| 21:04 | Audit (6 parallel agents, 818 tests) → 9 fixes with regression tests (`0493a8f`) → redeployed → production verified: Night 0 40/40, demo 26/26, live LLM 146/146, HTTP/2 bursts clean. README final | Ready to submit |
 | 19:38 | Restart persistence verified: restarted container (new process 19:36:30) and a fresh local process both served all 10 cached rules with 0 LLM calls, 146/146 checks. Independent synthetic nights (1322 checks) all pass; replay harness now rejects extra fact keys | — |
 | 19:40 | Model chosen (gpt-5.4-mini, low). Live Docker tests with real LLM compiles: 146/146 checks; hard compiler set 15/16 (miss is equivalent) | T04 done |
 | 19:25 | Compiler branch merged into `feat/core-engine` (132 tests pass). Production-like run verified: prod deps only, Night 0 40/40, missing key fails safely, load test clean | Next: key in `.env` → model spike → local Docker run → in-depth tests |
