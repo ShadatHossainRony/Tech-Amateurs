@@ -1,0 +1,557 @@
+{
+ "rules": [
+  {
+   "source": "features FR-BASE",
+   "text": "If all of these are true: what the customer could still spend from the account just before this event is 0 or more, the hour a clock in Dhaka showed when it happened is 0 or more, whether it was made in the customer's usual city or district is true, the amount as a percentage of the customer's average monthly outgoing amount is 0 or more, and the amount is less than 0 Taka, then decline it with no fraud reason and keep checking the rest.",
+   "compiled": {
+    "when": {
+     "all": [
+      {
+       "fact": "account.balance",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "txn.hour",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "txn.geo_is_home",
+       "op": "eq",
+       "value": true
+      },
+      {
+       "fact": "txn.amount_pct_of_monthly_avg",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "event.amount",
+       "op": "lt",
+       "value": 0
+      }
+     ]
+    },
+    "then": {
+     "decision": "DECLINE",
+     "reason": "NONE",
+     "freeze": false
+    },
+    "stop": false
+   }
+  },
+  {
+   "source": "features FC-TEST",
+   "text": "If the same card has made 3 or more card payments of 100 Taka or less in the 10 minutes before this one, decline it as card testing and keep checking the rest.",
+   "compiled": {
+    "when": {
+     "fact": "f.small_card_10m",
+     "op": "gte",
+     "value": 3
+    },
+    "then": {
+     "decision": "DECLINE",
+     "reason": "CARD_TESTING",
+     "freeze": false
+    },
+    "stop": false
+   }
+  },
+  {
+   "source": "features FR-CASH",
+   "text": "If all of these are true: the number of different MFS agents among the MFS cash-outs of the same account in the 90 minutes up to and including this one is 0 or more, the number of MFS cash-outs of the same customer in the 60 minutes before this one is 0 or more, the largest MFS cash-out of the same account in the 45 minutes before this one is 0 or more, the number of MFS cash-outs of the same account in the 10 minutes before this one is 0 or more, the number of transfers or MFS cash-outs of 10000 Taka or more from the same device in the 60 minutes before this one is 0 or more, and the amount is less than 0 Taka, then decline it with no fraud reason and keep checking the rest.",
+   "compiled": {
+    "when": {
+     "all": [
+      {
+       "fact": "f.agents_90m",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "f.cash_count_60m",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "f.cash_max_45m",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "f.cashouts_10m",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "f.dev_big_60m",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "event.amount",
+       "op": "lt",
+       "value": 0
+      }
+     ]
+    },
+    "then": {
+     "decision": "DECLINE",
+     "reason": "NONE",
+     "freeze": false
+    },
+    "stop": false
+   }
+  },
+  {
+   "source": "features FR-CARD",
+   "text": "If all of these are true: the number of card payments with the same card in the 30 minutes before this one is 0 or more, the number in the 5 minutes before this one is 0 or more, the number in the 10 minutes before this one is 0 or more, the number in the 15 minutes before this one is 0 or more, the largest card payment with the same card in the 30 minutes before this one is 0 or more, the largest card payment with the same card in the 120 minutes up to and including this one is 0 or more, and the amount is less than 0 Taka, then decline it with no fraud reason and keep checking the rest.",
+   "compiled": {
+    "when": {
+     "all": [
+      {
+       "fact": "f.card_30m",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "f.card_cnt_5m",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "f.card_count_10m",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "f.card_txn_15m",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "f.card_max_30m",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "f.card_max_120m",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "event.amount",
+       "op": "lt",
+       "value": 0
+      }
+     ]
+    },
+    "then": {
+     "decision": "DECLINE",
+     "reason": "NONE",
+     "freeze": false
+    },
+    "stop": false
+   }
+  },
+  {
+   "source": "features FR-SUM",
+   "text": "If all of these are true: what the customer could still spend from the account just before this event is 0 or more, the total of outgoing payments (transfers, MFS cash-outs, card payments or bill payments) from the same account in the 30 minutes before this one is 0 or more, the same total over the 30 minutes up to and including this one is 0 or more, the total of transfers from the same account to payees never paid before in the 90 minutes before this one is 0 or more, the total amount of the customer's transfers and logins in the 60 minutes before this one is 0 or more, the largest transfer from the same account in the 60 minutes before this one is 0 or more, and the amount is less than 0 Taka, then decline it with no fraud reason and keep checking the rest.",
+   "compiled": {
+    "when": {
+     "all": [
+      {
+       "fact": "account.balance",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "f.out_sum_30m",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "f.out_sum_30m_inc",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "f.out_new_sum_90m",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "f.cust_amt_60m",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "f.tr_max_60m",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "event.amount",
+       "op": "lt",
+       "value": 0
+      }
+     ]
+    },
+    "then": {
+     "decision": "DECLINE",
+     "reason": "NONE",
+     "freeze": false
+    },
+    "stop": false
+   }
+  },
+  {
+   "source": "features FM-MULE",
+   "text": "If 3 or more different accounts sent transfers to the same payee account in the 30 minutes up to and including this one, hold it for the analysts as mule activity, and keep checking the rest.",
+   "compiled": {
+    "when": {
+     "fact": "f.cp_senders_30m",
+     "op": "gte",
+     "value": 3
+    },
+    "then": {
+     "decision": "HOLD",
+     "reason": "MULE_ACTIVITY",
+     "freeze": false
+    },
+    "stop": false
+   }
+  },
+  {
+   "source": "features FR-MEMO",
+   "text": "If all of these are true: the memo of the latest earlier transfer from the same account is not equal to \"-\", the memo of the latest earlier transfer or MFS cash-out from the same account is not equal to \"-\", and the amount is less than 0 Taka, then decline it with no fraud reason and keep checking the rest.",
+   "compiled": {
+    "when": {
+     "all": [
+      {
+       "fact": "f.last_memo",
+       "op": "neq",
+       "value": "-"
+      },
+      {
+       "fact": "f.last_out_memo",
+       "op": "neq",
+       "value": "-"
+      },
+      {
+       "fact": "event.amount",
+       "op": "lt",
+       "value": 0
+      }
+     ]
+    },
+    "then": {
+     "decision": "DECLINE",
+     "reason": "NONE",
+     "freeze": false
+    },
+    "stop": false
+   }
+  },
+  {
+   "source": "features FR-PAYEE",
+   "text": "If all of these are true: the number of different accounts that sent transfers to the same payee account in the 60 minutes before this one is 0 or more, the number of different accounts sending to it in the 15 minutes up to and including this one is 0 or more, the number in the 60 minutes up to and including this one is 0 or more, the payee is one this customer has never paid before, the number of days since the customer first paid this payee is 0 or more, the minutes since this customer last added this payee as a beneficiary are 0 or more, and the amount is less than 0 Taka, then decline it with no fraud reason and keep checking the rest.",
+   "compiled": {
+    "when": {
+     "all": [
+      {
+       "fact": "f.payers_60m",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "f.senders_15m",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "f.senders_to_cp_60m",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "counterparty.is_new",
+       "op": "eq",
+       "value": true
+      },
+      {
+       "fact": "counterparty.first_seen_days",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "counterparty.mins_since_beneficiary_add",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "event.amount",
+       "op": "lt",
+       "value": 0
+      }
+     ]
+    },
+    "then": {
+     "decision": "DECLINE",
+     "reason": "NONE",
+     "freeze": false
+    },
+    "stop": false
+   }
+  },
+  {
+   "source": "features FM-FRAUD",
+   "text": "If the bank's analysts have confirmed this payee as a fraudster, decline it as mule activity and don't check any further rules.",
+   "compiled": {
+    "when": {
+     "fact": "counterparty.confirmed_fraud",
+     "op": "eq",
+     "value": true
+    },
+    "then": {
+     "decision": "DECLINE",
+     "reason": "MULE_ACTIVITY",
+     "freeze": false
+    },
+    "stop": true
+   }
+  },
+  {
+   "source": "features FR-DEV",
+   "text": "If all of these are true: the number of transfers or MFS cash-outs of 10000 Taka or more from the same device in the 60 minutes before this one is 0 or more, the number of different customers who logged in or sent transfers from the same device in the 60 minutes before this one is 0 or more, the number of failed logins on the same device in the 30 minutes before this one is 0 or more, and the amount is less than 0 Taka, then decline it with no fraud reason and keep checking the rest.",
+   "compiled": {
+    "when": {
+     "all": [
+      {
+       "fact": "f.dev_big_60m",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "f.dev_people_60m",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "f.dev_fail_30m",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "event.amount",
+       "op": "lt",
+       "value": 0
+      }
+     ]
+    },
+    "then": {
+     "decision": "DECLINE",
+     "reason": "NONE",
+     "freeze": false
+    },
+    "stop": false
+   }
+  },
+  {
+   "source": "features FR-OUT",
+   "text": "If all of these are true: the minutes since the latest outgoing payment (a transfer, MFS cash-out, card payment or bill payment) from the same account are 0 or more, the number of outgoing payments (transfers, MFS cash-outs, card payments or bill payments) from the same account in the 10 minutes before this one is 0 or more, the count of outgoing payments (transfers, MFS cash-outs, card payments or bill payments) from the same account in the 60 minutes before this one is 0 or more, the number of bill payments from the same account in the 20 minutes before this one is 0 or more, the total of outgoing payments (transfers, MFS cash-outs, card payments or bill payments) from the same account in the 60 minutes before this one is 0 or more, and the amount is less than 0 Taka, then decline it with no fraud reason and keep checking the rest.",
+   "compiled": {
+    "when": {
+     "all": [
+      {
+       "fact": "f.mins_since_out",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "f.out_count_10m",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "f.out_cnt_60m",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "f.bills_20m",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "f.out_sum_60m",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "event.amount",
+       "op": "lt",
+       "value": 0
+      }
+     ]
+    },
+    "then": {
+     "decision": "DECLINE",
+     "reason": "NONE",
+     "freeze": false
+    },
+    "stop": false
+   }
+  },
+  {
+   "source": "features FR-TIME",
+   "text": "If all of these are true: the hour a clock in Dhaka showed when it happened is 0 or more, the number of days since the customer first paid this payee is 0 or more, the payee is one this customer has never paid before is false, and the amount is less than 0 Taka, then decline it with no fraud reason and keep checking the rest.",
+   "compiled": {
+    "when": {
+     "all": [
+      {
+       "fact": "txn.hour",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "counterparty.first_seen_days",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "counterparty.is_new",
+       "op": "eq",
+       "value": false
+      },
+      {
+       "fact": "event.amount",
+       "op": "lt",
+       "value": 0
+      }
+     ]
+    },
+    "then": {
+     "decision": "DECLINE",
+     "reason": "NONE",
+     "freeze": false
+    },
+    "stop": false
+   }
+  },
+  {
+   "source": "features FL-ATO",
+   "text": "If both of these are true: the customer has failed to log in 2 or more times in the 25 minutes before this event, and the customer's latest device change was 30 minutes ago or less, then hold it for the analysts as an account takeover, and keep checking the rest.",
+   "compiled": {
+    "when": {
+     "all": [
+      {
+       "fact": "f.failed_25m",
+       "op": "gte",
+       "value": 2
+      },
+      {
+       "fact": "f.mins_since_device_change",
+       "op": "lte",
+       "value": 30
+      }
+     ]
+    },
+    "then": {
+     "decision": "HOLD",
+     "reason": "ACCOUNT_TAKEOVER",
+     "freeze": false
+    },
+    "stop": false
+   }
+  },
+  {
+   "source": "features FR-CHG",
+   "text": "If all of these are true: the new device of the customer's latest device change is not equal to \"-\", the minutes since the customer's latest password reset are 0 or more, the method of the latest password reset is not equal to \"-\", the minutes since the customer's latest SIM swap are 0 or more, and the amount is less than 0 Taka, then decline it with no fraud reason and keep checking the rest.",
+   "compiled": {
+    "when": {
+     "all": [
+      {
+       "fact": "f.new_device",
+       "op": "neq",
+       "value": "-"
+      },
+      {
+       "fact": "f.mins_since_reset",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "f.last_reset_method",
+       "op": "neq",
+       "value": "-"
+      },
+      {
+       "fact": "f.mins_since_sim_swap",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "event.amount",
+       "op": "lt",
+       "value": 0
+      }
+     ]
+    },
+    "then": {
+     "decision": "DECLINE",
+     "reason": "NONE",
+     "freeze": false
+    },
+    "stop": false
+   }
+  },
+  {
+   "source": "features FR-LOGIN",
+   "text": "If all of these are true: the number of different devices the customer logged in from in the 60 minutes before this one is 0 or more, the customer's failed logins in the 20 minutes before this event are 0 or more, the customer's failed logins in the 30 minutes before this event are 0 or more, the minutes since the customer's latest failed login are 0 or more, the minutes since the customer's latest successful login are 0 or more, and the amount is less than 0 Taka, then decline it with no fraud reason and keep checking the rest.",
+   "compiled": {
+    "when": {
+     "all": [
+      {
+       "fact": "f.devices_60m",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "f.failed_logins_20m",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "f.failed_logins_30m",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "f.mins_since_fail",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "f.mins_since_login",
+       "op": "gte",
+       "value": 0
+      },
+      {
+       "fact": "event.amount",
+       "op": "lt",
+       "value": 0
+      }
+     ]
+    },
+    "then": {
+     "decision": "DECLINE",
+     "reason": "NONE",
+     "freeze": false
+    },
+    "stop": false
+   }
+  }
+ ]
+}

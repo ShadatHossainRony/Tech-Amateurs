@@ -1,0 +1,6 @@
+# Option B (an existing nginx on the VPS terminates HTTPS): publish the app on localhost only.
+# Use: docker compose -f docker-compose.yml -f deploy/compose.app-only.yml up -d --build app
+services:
+  app:
+    ports:
+      - "127.0.0.1:8000:8000"

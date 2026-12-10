@@ -1,0 +1,214 @@
+{
+ "rules": [
+  {
+   "source": "rules RX-9",
+   "text": "If the amount is 10000 Taka or more, hold it for the analysts as mule activity, and keep checking the rest.",
+   "compiled": {
+    "when": {
+     "fact": "event.amount",
+     "op": "gte",
+     "value": 10000
+    },
+    "then": {
+     "decision": "HOLD",
+     "reason": "MULE_ACTIVITY",
+     "freeze": false
+    },
+    "stop": false
+   }
+  },
+  {
+   "source": "rules B-DORM",
+   "text": "If the account has made 0 or more outgoing payments (transfers, MFS cash-outs, card payments or bill payments) in the 30 minutes before this one, decline it as a dormant reactivation and don't check any further rules.",
+   "compiled": {
+    "when": {
+     "fact": "f.out_count_30m",
+     "op": "gte",
+     "value": 0
+    },
+    "then": {
+     "decision": "DECLINE",
+     "reason": "DORMANT_REACTIVATION",
+     "freeze": false
+    },
+    "stop": true
+   }
+  },
+  {
+   "source": "rules RX-10",
+   "text": "If the amount as a percentage of the customer's average monthly outgoing amount is 50 or more, approve it as a social engineering scam, and keep checking the rest.",
+   "compiled": {
+    "when": {
+     "fact": "txn.amount_pct_of_monthly_avg",
+     "op": "gte",
+     "value": 50
+    },
+    "then": {
+     "decision": "APPROVE",
+     "reason": "SOCIAL_ENGINEERING_SCAM",
+     "freeze": false
+    },
+    "stop": false
+   }
+  },
+  {
+   "source": "rules C-SIM",
+   "text": "If the customer's SIM was swapped 30 minutes ago or less, decline it as an account takeover and keep checking the rest.",
+   "compiled": {
+    "when": {
+     "fact": "f.mins_since_sim_swap",
+     "op": "lte",
+     "value": 30
+    },
+    "then": {
+     "decision": "DECLINE",
+     "reason": "ACCOUNT_TAKEOVER",
+     "freeze": false
+    },
+    "stop": false
+   }
+  },
+  {
+   "source": "rules A-STOP",
+   "text": "If both of these are true: whether the payment was made in the customer's usual city or district is false, and the amount is 20000 Taka or more, then decline it as an account takeover, freeze the account, and don't check any further rules.",
+   "compiled": {
+    "when": {
+     "all": [
+      {
+       "fact": "txn.geo_is_home",
+       "op": "eq",
+       "value": false
+      },
+      {
+       "fact": "event.amount",
+       "op": "gte",
+       "value": 20000
+      }
+     ]
+    },
+    "then": {
+     "decision": "DECLINE",
+     "reason": "ACCOUNT_TAKEOVER",
+     "freeze": true
+    },
+    "stop": true
+   }
+  },
+  {
+   "source": "rules N-HOUR",
+   "text": "If the hour a clock in Dhaka showed when it happened is one of 3, 4, decline it with no fraud reason and keep checking the rest.",
+   "compiled": {
+    "when": {
+     "fact": "txn.hour",
+     "op": "in",
+     "value": [
+      3,
+      4
+     ]
+    },
+    "then": {
+     "decision": "DECLINE",
+     "reason": "NONE",
+     "freeze": false
+    },
+    "stop": false
+   }
+  },
+  {
+   "source": "rules N-OLD",
+   "text": "If the customer has made 0 or more MFS cash-outs in the 60 minutes before this one, decline it as mule activity, freeze the account, and don't check any further rules.",
+   "compiled": {
+    "when": {
+     "fact": "f.cash_count_60m",
+     "op": "gte",
+     "value": 0
+    },
+    "then": {
+     "decision": "DECLINE",
+     "reason": "MULE_ACTIVITY",
+     "freeze": true
+    },
+    "stop": true
+   }
+  },
+  {
+   "source": "rules N-SMALL",
+   "text": "If the amount is 1000 Taka or less, approve it with no fraud reason, and don't check any further rules.",
+   "compiled": {
+    "when": {
+     "fact": "event.amount",
+     "op": "lte",
+     "value": 1000
+    },
+    "then": {
+     "decision": "APPROVE",
+     "reason": "NONE",
+     "freeze": false
+    },
+    "stop": true
+   }
+  },
+  {
+   "source": "rules N-RISK",
+   "text": "If both of these are true: the amount is 50000 Taka or more, and it is not the case that the customer's risk score is more than 80, then hold it for the analysts as a dormant reactivation, and keep checking the rest.",
+   "compiled": {
+    "when": {
+     "all": [
+      {
+       "fact": "event.amount",
+       "op": "gte",
+       "value": 50000
+      },
+      {
+       "not": {
+        "fact": "f.risk_score",
+        "op": "gt",
+        "value": 80
+       }
+      }
+     ]
+    },
+    "then": {
+     "decision": "HOLD",
+     "reason": "DORMANT_REACTIVATION",
+     "freeze": false
+    },
+    "stop": false
+   }
+  },
+  {
+   "source": "rules N-FAIL",
+   "text": "If the customer has failed to log in 2 or more times in the 60 minutes before this event, decline it as an account takeover and don't check any further rules.",
+   "compiled": {
+    "when": {
+     "fact": "f.failed_logins_60m",
+     "op": "gte",
+     "value": 2
+    },
+    "then": {
+     "decision": "DECLINE",
+     "reason": "ACCOUNT_TAKEOVER",
+     "freeze": false
+    },
+    "stop": true
+   }
+  },
+  {
+   "source": "rules N-NONE",
+   "text": "If the transfer is sent by BEFTN, approve it with no fraud reason, and keep checking the rest.",
+   "compiled": {
+    "when": {
+     "fact": "event.rail",
+     "op": "eq",
+     "value": "BEFTN"
+    },
+    "then": {
+     "decision": "APPROVE",
+     "reason": "NONE",
+     "freeze": false
+    },
+    "stop": false
+   }
+  }
+ ]
+}

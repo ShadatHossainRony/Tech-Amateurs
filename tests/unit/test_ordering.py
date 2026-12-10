@@ -1,0 +1,89 @@
+"""Ordering, gaps, duplicates, 409s, bursts and isolation (PS §6, §8.4)."""
+
+import asyncio
+import random
+
+from app.main import app
+from tests.unit.helpers import login, post, start, transfer
+
+
+async def test_out_of_order_events_are_applied_in_seq_order(client):
+    await post(client, start("S1"))
+    r3, r2 = await asyncio.gather(post(client, login("S1", 3, 2)), post(client, login("S1", 2, 1)))
+    assert r2[0] == r3[0] == 200
+    session = app.state.manager.sessions["S1"]
+    assert [e["seq"] for e in session.history] == [1, 2, 3]
+
+
+async def test_duplicates_get_the_first_answer_and_mismatch_is_409(client):
+    await post(client, start("S2"))
+    first = await post(client, transfer("S2", 2, 1, 1000))
+    again = await post(client, transfer("S2", 2, 1, 1000))
+    assert first == again and first[1]["balance_after"] == 99000
+    assert await post(client, transfer("S2", 2, 1, 999)) == (409, {"error": "PAYLOAD_MISMATCH"})
+    dup_start = await post(client, start("S2"))
+    assert dup_start[0] == 200 and dup_start[1]["decision"] == "ACK"
+
+
+async def test_duplicate_with_other_received_at_is_still_a_duplicate(client):
+    await post(client, start("S3"))
+    ev = transfer("S3", 2, 1, 1000)
+    first = await post(client, ev)
+    later = dict(ev, received_at="2026-12-10T23:59:59+06:00")
+    assert await post(client, later) == first
+
+
+async def test_pending_duplicates_share_one_answer(client):
+    await post(client, start("S4", gap_ms=3000))
+    task_a = asyncio.create_task(post(client, transfer("S4", 3, 2, 500)))
+    task_b = asyncio.create_task(post(client, transfer("S4", 3, 2, 500)))
+    await asyncio.sleep(0.05)
+    await post(client, login("S4", 2, 1))
+    a, b = await asyncio.gather(task_a, task_b)
+    assert a == b and a[1]["balance_after"] == 99500
+
+
+async def test_lost_event_is_given_up_then_late_copy_is_stale(client):
+    await post(client, start("S5", gap_ms=200))
+    loop = asyncio.get_running_loop()
+    t0 = loop.time()
+    status, body = await post(client, transfer("S5", 3, 2, 500))   # seq 2 never arrives in time
+    waited = loop.time() - t0
+    assert status == 200 and body["balance_after"] == 99500
+    assert 0.15 <= waited < 1.0
+    assert await post(client, login("S5", 2, 1)) == (409, {"error": "STALE_SEQ"})
+    assert await post(client, login("S5", 2, 1)) == (409, {"error": "STALE_SEQ"})
+
+
+async def test_invalid_event_does_not_take_its_turn(client):
+    await post(client, start("S6", gap_ms=3000))
+    bad = transfer("S6", 2, 1, 0)
+    assert (await post(client, bad))[0] == 400
+    waiting = asyncio.create_task(post(client, transfer("S6", 3, 2, 100)))
+    await asyncio.sleep(0.05)
+    assert not waiting.done()                                       # still waiting for seq 2
+    ok = await post(client, transfer("S6", 2, 1, 50))
+    assert ok[1]["balance_after"] == 99950
+    assert (await waiting)[1]["balance_after"] == 99850
+
+
+async def test_burst_on_one_account_never_overspends(client):
+    await post(client, start("S7", accounts=[("A-1", "C-1", 10000)]))
+    events = [transfer("S7", seq, seq, 1000) for seq in range(2, 32)]
+    random.Random(7).shuffle(events)
+    results = await asyncio.gather(*(post(client, e) for e in events))
+    by_seq = {e["seq"]: r[1] for e, r in zip(events, results)}
+    approved = sorted(s for s, b in by_seq.items() if b["decision"] == "APPROVE")
+    declined = [s for s, b in by_seq.items() if b["reason_codes"] == ["INSUFFICIENT_FUNDS"]]
+    assert approved == list(range(2, 12)) and len(declined) == 20
+    assert by_seq[31]["balance_after"] == 0
+
+
+async def test_nights_are_isolated(client):
+    await asyncio.gather(post(client, start("SA")), post(client, start("SB")))
+    a, b = await asyncio.gather(post(client, transfer("SA", 2, 1, 70000)), post(client, transfer("SB", 2, 1, 1000)))
+    assert a[1]["balance_after"] == 30000 and b[1]["balance_after"] == 99000
+
+
+async def test_unknown_session_before_start(client):
+    assert await post(client, transfer("NOPE", 2, 1, 1)) == (400, {"error": "UNKNOWN_SESSION"})

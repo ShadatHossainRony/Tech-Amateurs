@@ -1,0 +1,1581 @@
+{
+ "night": "delivery",
+ "waves": [
+  {
+   "kind": "ooo",
+   "order": [
+    5,
+    4
+   ]
+  },
+  {
+   "kind": "ooo",
+   "order": [
+    14,
+    14,
+    13
+   ]
+  }
+ ],
+ "deliveries": [
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 1,
+    "type": "SESSION_START",
+    "ts": "2026-12-10T22:00:00+06:00",
+    "received_at": "2026-12-10T22:00:00+06:00",
+    "config": {
+     "night_start": "2026-12-10T22:00:00+06:00",
+     "night_end": "2026-12-11T04:00:00+06:00",
+     "hold_capacity_per_hour": 5,
+     "gap_timeout_ms": 300,
+     "accounts": [
+      {
+       "account_id": "A-401",
+       "customer_id": "C-401",
+       "balance": 50000
+      },
+      {
+       "account_id": "A-402",
+       "customer_id": "C-402",
+       "balance": 20000
+      }
+     ],
+     "rules": {
+      "version": "D-1",
+      "default": {
+       "decision": "APPROVE",
+       "reason": "NONE"
+      },
+      "rules": [
+       {
+        "id": "DL-HOLD",
+        "priority": 10,
+        "enabled": true,
+        "text": "If the amount is 10000 Taka or more, hold it for the analysts as a social engineering scam, and keep checking the rest."
+       },
+       {
+        "id": "DL-VEL",
+        "priority": 20,
+        "enabled": true,
+        "text": "If the account has made 2 or more outgoing payments (transfers, MFS cash-outs, card payments or bill payments) in the 10 minutes before this one, decline it as an account takeover and keep checking the rest."
+       },
+       {
+        "id": "DL-BAL",
+        "priority": 30,
+        "enabled": true,
+        "text": "If what the customer could still spend from the account just before this event is less than 1 Taka, decline it with no fraud reason, and keep checking the rest."
+       }
+      ]
+     }
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 2,
+    "type": "LOGIN",
+    "ts": "2026-12-10T22:01:00+06:00",
+    "received_at": "2026-12-10T22:01:02+06:00",
+    "customer": {
+     "id": "C-401",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1000,
+     "last_active_days": 0,
+     "avg_monthly_out": 25000,
+     "home_geo": "Dhaka"
+    },
+    "device_id": "D-401",
+    "geo": "Dhaka",
+    "success": true
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 3,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:02:00+06:00",
+    "received_at": "2026-12-10T22:02:02+06:00",
+    "customer": {
+     "id": "C-401",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1000,
+     "last_active_days": 0,
+     "avg_monthly_out": 25000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-401",
+    "amount": 3000,
+    "rail": "NPSB",
+    "device_id": "D-401",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-410",
+     "bank": "Sonali Bank",
+     "name": "Rahim Uddin",
+     "first_seen": "2025-02-02"
+    },
+    "memo": "bazar"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 47000,
+    "facts": {
+     "f.out_count_10m": 0,
+     "account.balance": 50000
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 4,
+    "type": "BILL_PAY",
+    "ts": "2026-12-10T22:03:00+06:00",
+    "received_at": "2026-12-10T22:03:02+06:00",
+    "customer": {
+     "id": "C-401",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1000,
+     "last_active_days": 0,
+     "avg_monthly_out": 25000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-401",
+    "amount": 2000,
+    "biller_category": "ELECTRICITY"
+   },
+   "wave": "ooo",
+   "block": 0,
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 45000,
+    "facts": {
+     "f.out_count_10m": 1,
+     "account.balance": 47000
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 5,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:04:00+06:00",
+    "received_at": "2026-12-10T22:04:02+06:00",
+    "customer": {
+     "id": "C-401",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1000,
+     "last_active_days": 0,
+     "avg_monthly_out": 25000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-401",
+    "amount": 4000,
+    "rail": "NPSB",
+    "device_id": "D-401",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-411",
+     "bank": "Agrani Bank",
+     "name": "Kamal Store",
+     "first_seen": null
+    }
+   },
+   "wave": "ooo",
+   "block": 0,
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "ACCOUNT_TAKEOVER"
+    ],
+    "matched_rules": [
+     "DL-VEL"
+    ],
+    "actions": [],
+    "balance_after": 45000,
+    "facts": {
+     "f.out_count_10m": 2,
+     "account.balance": 45000
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 6,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:05:00+06:00",
+    "received_at": "2026-12-10T22:05:02+06:00",
+    "customer": {
+     "id": "C-402",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "account_age_days": 200,
+     "last_active_days": 2,
+     "avg_monthly_out": 4000,
+     "home_geo": "Rangpur"
+    },
+    "account_id": "A-402",
+    "amount": 15000,
+    "agent_id": "AG-4",
+    "geo": "Rangpur",
+    "memo": "fees"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "SOCIAL_ENGINEERING_SCAM"
+    ],
+    "matched_rules": [
+     "DL-HOLD"
+    ],
+    "actions": [],
+    "balance_after": 5000,
+    "facts": {
+     "f.out_count_10m": 0,
+     "account.balance": 20000
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 6,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:05:00+06:00",
+    "received_at": "2026-12-10T22:05:02+06:00",
+    "customer": {
+     "id": "C-402",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "account_age_days": 200,
+     "last_active_days": 2,
+     "avg_monthly_out": 4000,
+     "home_geo": "Rangpur"
+    },
+    "account_id": "A-402",
+    "amount": 15000,
+    "agent_id": "AG-4",
+    "geo": "Rangpur",
+    "memo": "fees"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "SOCIAL_ENGINEERING_SCAM"
+    ],
+    "matched_rules": [
+     "DL-HOLD"
+    ],
+    "actions": [],
+    "balance_after": 5000,
+    "facts": {
+     "f.out_count_10m": 0,
+     "account.balance": 20000
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 6,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:05:00+06:00",
+    "received_at": "2026-12-10T22:05:40+06:00",
+    "customer": {
+     "id": "C-402",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "account_age_days": 200,
+     "last_active_days": 2,
+     "avg_monthly_out": 4000,
+     "home_geo": "Rangpur"
+    },
+    "account_id": "A-402",
+    "amount": 15000,
+    "agent_id": "AG-4",
+    "geo": "Rangpur",
+    "memo": "fees"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "SOCIAL_ENGINEERING_SCAM"
+    ],
+    "matched_rules": [
+     "DL-HOLD"
+    ],
+    "actions": [],
+    "balance_after": 5000,
+    "facts": {
+     "f.out_count_10m": 0,
+     "account.balance": 20000
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 6,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:05:00+06:00",
+    "received_at": "2026-12-10T22:05:02+06:00",
+    "customer": {
+     "id": "C-402",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "account_age_days": 200,
+     "last_active_days": 2,
+     "avg_monthly_out": 4000,
+     "home_geo": "Rangpur"
+    },
+    "account_id": "A-402",
+    "amount": 16000,
+    "agent_id": "AG-4",
+    "geo": "Rangpur",
+    "memo": "fees"
+   },
+   "wave": "seq",
+   "status": 409,
+   "body": {
+    "error": "PAYLOAD_MISMATCH"
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 3,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:02:00+06:00",
+    "received_at": "2026-12-10T22:02:02+06:00",
+    "customer": {
+     "id": "C-401",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1000,
+     "last_active_days": 0,
+     "avg_monthly_out": 25000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-401",
+    "amount": 3000,
+    "rail": "NPSB",
+    "device_id": "D-401",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-410",
+     "bank": "Sonali Bank",
+     "name": "Rahim Uddin",
+     "first_seen": "2025-02-02"
+    },
+    "memo": "bazar 2"
+   },
+   "wave": "seq",
+   "status": 409,
+   "body": {
+    "error": "PAYLOAD_MISMATCH"
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 7,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:07:00+06:00",
+    "received_at": "2026-12-10T22:07:02+06:00",
+    "customer": {
+     "id": "C-402",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "account_age_days": 200,
+     "last_active_days": 2,
+     "avg_monthly_out": 4000,
+     "home_geo": "Rangpur"
+    },
+    "account_id": "A-402",
+    "amount": 1000,
+    "device_id": "D-402",
+    "geo": "Rangpur",
+    "counterparty": {
+     "account_id": "X-422",
+     "bank": "Uttara Bank",
+     "name": "Cyber Cafe",
+     "first_seen": "2026-09-01"
+    },
+    "memo": "net bill"
+   },
+   "wave": "seq",
+   "status": 400,
+   "body": {
+    "error": "MISSING_FIELD"
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 7,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:07:00+06:00",
+    "received_at": "2026-12-10T22:07:02+06:00",
+    "customer": {
+     "id": "C-402",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "account_age_days": 200,
+     "last_active_days": 2,
+     "avg_monthly_out": 4000,
+     "home_geo": "Rangpur"
+    },
+    "account_id": "A-402",
+    "amount": 1000,
+    "rail": "NPSB",
+    "device_id": null,
+    "geo": "Rangpur",
+    "counterparty": {
+     "account_id": "X-422",
+     "bank": "Uttara Bank",
+     "name": "Cyber Cafe",
+     "first_seen": "2026-09-01"
+    },
+    "memo": "net bill"
+   },
+   "wave": "seq",
+   "status": 400,
+   "body": {
+    "error": "MISSING_FIELD"
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 7,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:07:00+06:00",
+    "received_at": "2026-12-10T22:07:02+06:00",
+    "customer": {
+     "id": "C-402",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "account_age_days": 200,
+     "last_active_days": 2,
+     "avg_monthly_out": 4000,
+     "home_geo": "Rangpur"
+    },
+    "account_id": "A-402",
+    "amount": 1000,
+    "rail": "NPSB",
+    "device_id": "D-402",
+    "geo": "Rangpur",
+    "counterparty": {
+     "account_id": "X-422",
+     "bank": "Uttara Bank",
+     "name": "Cyber Cafe"
+    },
+    "memo": "net bill"
+   },
+   "wave": "seq",
+   "status": 400,
+   "body": {
+    "error": "MISSING_FIELD"
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 7,
+    "type": "TRANSFER",
+    "received_at": "2026-12-10T22:07:02+06:00",
+    "customer": {
+     "id": "C-402",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "account_age_days": 200,
+     "last_active_days": 2,
+     "avg_monthly_out": 4000,
+     "home_geo": "Rangpur"
+    },
+    "account_id": "A-402",
+    "amount": 1000,
+    "rail": "NPSB",
+    "device_id": "D-402",
+    "geo": "Rangpur",
+    "counterparty": {
+     "account_id": "X-422",
+     "bank": "Uttara Bank",
+     "name": "Cyber Cafe",
+     "first_seen": "2026-09-01"
+    },
+    "memo": "net bill"
+   },
+   "wave": "seq",
+   "status": 400,
+   "body": {
+    "error": "MISSING_FIELD"
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 7,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:07:00+06:00",
+    "received_at": "2026-12-10T22:07:02+06:00",
+    "account_id": "A-402",
+    "amount": 1000,
+    "rail": "NPSB",
+    "device_id": "D-402",
+    "geo": "Rangpur",
+    "counterparty": {
+     "account_id": "X-422",
+     "bank": "Uttara Bank",
+     "name": "Cyber Cafe",
+     "first_seen": "2026-09-01"
+    },
+    "memo": "net bill"
+   },
+   "wave": "seq",
+   "status": 400,
+   "body": {
+    "error": "MISSING_FIELD"
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 7,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:07:00+06:00",
+    "received_at": "2026-12-10T22:07:02+06:00",
+    "customer": {
+     "id": "C-402",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "account_age_days": 200,
+     "last_active_days": 2,
+     "avg_monthly_out": 4000,
+     "home_geo": "Rangpur"
+    },
+    "account_id": "A-402",
+    "amount": 0,
+    "rail": "NPSB",
+    "device_id": "D-402",
+    "geo": "Rangpur",
+    "counterparty": {
+     "account_id": "X-422",
+     "bank": "Uttara Bank",
+     "name": "Cyber Cafe",
+     "first_seen": "2026-09-01"
+    },
+    "memo": "net bill"
+   },
+   "wave": "seq",
+   "status": 400,
+   "body": {
+    "error": "INVALID_FIELD"
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 7,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:07:00+06:00",
+    "received_at": "2026-12-10T22:07:02+06:00",
+    "customer": {
+     "id": "C-402",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "account_age_days": 200,
+     "last_active_days": 2,
+     "avg_monthly_out": 4000,
+     "home_geo": "Rangpur"
+    },
+    "account_id": "A-402",
+    "amount": -1000,
+    "rail": "NPSB",
+    "device_id": "D-402",
+    "geo": "Rangpur",
+    "counterparty": {
+     "account_id": "X-422",
+     "bank": "Uttara Bank",
+     "name": "Cyber Cafe",
+     "first_seen": "2026-09-01"
+    },
+    "memo": "net bill"
+   },
+   "wave": "seq",
+   "status": 400,
+   "body": {
+    "error": "INVALID_FIELD"
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 7,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:07:00+06:00",
+    "received_at": "2026-12-10T22:07:02+06:00",
+    "customer": {
+     "id": "C-402",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "account_age_days": 200,
+     "last_active_days": 2,
+     "avg_monthly_out": 4000,
+     "home_geo": "Rangpur"
+    },
+    "account_id": "A-402",
+    "amount": "1000",
+    "rail": "NPSB",
+    "device_id": "D-402",
+    "geo": "Rangpur",
+    "counterparty": {
+     "account_id": "X-422",
+     "bank": "Uttara Bank",
+     "name": "Cyber Cafe",
+     "first_seen": "2026-09-01"
+    },
+    "memo": "net bill"
+   },
+   "wave": "seq",
+   "status": 400,
+   "body": {
+    "error": "INVALID_FIELD"
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 7,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:07:00+06:00",
+    "received_at": "2026-12-10T22:07:02+06:00",
+    "customer": {
+     "id": "C-402",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "account_age_days": 200,
+     "last_active_days": 2,
+     "avg_monthly_out": 4000,
+     "home_geo": "Rangpur"
+    },
+    "account_id": "A-402",
+    "amount": 1000.5,
+    "rail": "NPSB",
+    "device_id": "D-402",
+    "geo": "Rangpur",
+    "counterparty": {
+     "account_id": "X-422",
+     "bank": "Uttara Bank",
+     "name": "Cyber Cafe",
+     "first_seen": "2026-09-01"
+    },
+    "memo": "net bill"
+   },
+   "wave": "seq",
+   "status": 400,
+   "body": {
+    "error": "INVALID_FIELD"
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 7,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:07:00+06:00",
+    "received_at": "2026-12-10T22:07:02+06:00",
+    "customer": {
+     "id": "C-402",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "account_age_days": 200,
+     "last_active_days": 2,
+     "avg_monthly_out": 4000,
+     "home_geo": "Rangpur"
+    },
+    "account_id": "A-402",
+    "amount": true,
+    "rail": "NPSB",
+    "device_id": "D-402",
+    "geo": "Rangpur",
+    "counterparty": {
+     "account_id": "X-422",
+     "bank": "Uttara Bank",
+     "name": "Cyber Cafe",
+     "first_seen": "2026-09-01"
+    },
+    "memo": "net bill"
+   },
+   "wave": "seq",
+   "status": 400,
+   "body": {
+    "error": "INVALID_FIELD"
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 7,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:07:00+06:00",
+    "received_at": "2026-12-10T22:07:02+06:00",
+    "customer": {
+     "id": "C-402",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "account_age_days": 200,
+     "last_active_days": 2,
+     "avg_monthly_out": 4000,
+     "home_geo": "Rangpur"
+    },
+    "account_id": "A-402",
+    "amount": 1000,
+    "rail": "SWIFT",
+    "device_id": "D-402",
+    "geo": "Rangpur",
+    "counterparty": {
+     "account_id": "X-422",
+     "bank": "Uttara Bank",
+     "name": "Cyber Cafe",
+     "first_seen": "2026-09-01"
+    },
+    "memo": "net bill"
+   },
+   "wave": "seq",
+   "status": 400,
+   "body": {
+    "error": "INVALID_FIELD"
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 7,
+    "type": "TRANSFER",
+    "ts": "2026/12/10 22:07:00",
+    "received_at": "2026-12-10T22:07:02+06:00",
+    "customer": {
+     "id": "C-402",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "account_age_days": 200,
+     "last_active_days": 2,
+     "avg_monthly_out": 4000,
+     "home_geo": "Rangpur"
+    },
+    "account_id": "A-402",
+    "amount": 1000,
+    "rail": "NPSB",
+    "device_id": "D-402",
+    "geo": "Rangpur",
+    "counterparty": {
+     "account_id": "X-422",
+     "bank": "Uttara Bank",
+     "name": "Cyber Cafe",
+     "first_seen": "2026-09-01"
+    },
+    "memo": "net bill"
+   },
+   "wave": "seq",
+   "status": 400,
+   "body": {
+    "error": "INVALID_FIELD"
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": "7",
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:07:00+06:00",
+    "received_at": "2026-12-10T22:07:02+06:00",
+    "customer": {
+     "id": "C-402",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "account_age_days": 200,
+     "last_active_days": 2,
+     "avg_monthly_out": 4000,
+     "home_geo": "Rangpur"
+    },
+    "account_id": "A-402",
+    "amount": 1000,
+    "rail": "NPSB",
+    "device_id": "D-402",
+    "geo": "Rangpur",
+    "counterparty": {
+     "account_id": "X-422",
+     "bank": "Uttara Bank",
+     "name": "Cyber Cafe",
+     "first_seen": "2026-09-01"
+    },
+    "memo": "net bill"
+   },
+   "wave": "seq",
+   "status": 400,
+   "body": {
+    "error": "INVALID_FIELD"
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 7,
+    "type": "WIRE_TRANSFER",
+    "ts": "2026-12-10T22:07:00+06:00",
+    "received_at": "2026-12-10T22:07:02+06:00",
+    "customer": {
+     "id": "C-402",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "account_age_days": 200,
+     "last_active_days": 2,
+     "avg_monthly_out": 4000,
+     "home_geo": "Rangpur"
+    },
+    "account_id": "A-402",
+    "amount": 1000,
+    "rail": "NPSB",
+    "device_id": "D-402",
+    "geo": "Rangpur",
+    "counterparty": {
+     "account_id": "X-422",
+     "bank": "Uttara Bank",
+     "name": "Cyber Cafe",
+     "first_seen": "2026-09-01"
+    },
+    "memo": "net bill"
+   },
+   "wave": "seq",
+   "status": 400,
+   "body": {
+    "error": "UNKNOWN_TYPE"
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 7,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:07:00+06:00",
+    "received_at": "2026-12-10T22:07:02+06:00",
+    "customer": {
+     "id": "C-402",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "account_age_days": 200,
+     "last_active_days": 2,
+     "avg_monthly_out": 4000,
+     "home_geo": "Rangpur"
+    },
+    "account_id": "A-999",
+    "amount": 1000,
+    "rail": "NPSB",
+    "device_id": "D-402",
+    "geo": "Rangpur",
+    "counterparty": {
+     "account_id": "X-422",
+     "bank": "Uttara Bank",
+     "name": "Cyber Cafe",
+     "first_seen": "2026-09-01"
+    },
+    "memo": "net bill"
+   },
+   "wave": "seq",
+   "status": 400,
+   "body": {
+    "error": "UNKNOWN_ACCOUNT"
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 7,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:07:00+06:00",
+    "received_at": "2026-12-10T22:07:02+06:00",
+    "customer": {
+     "id": "C-402",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "account_age_days": 200,
+     "last_active_days": 2,
+     "avg_monthly_out": 4000,
+     "home_geo": "Rangpur"
+    },
+    "account_id": "A-402",
+    "amount": 1000,
+    "rail": "INTERNAL",
+    "device_id": "D-402",
+    "geo": "Rangpur",
+    "counterparty": {
+     "account_id": "A-998",
+     "bank": "Byte City Bank",
+     "name": "Nobody",
+     "first_seen": null
+    },
+    "memo": "net bill"
+   },
+   "wave": "seq",
+   "status": 400,
+   "body": {
+    "error": "UNKNOWN_ACCOUNT"
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 7,
+    "type": "LOGIN",
+    "ts": "2026-12-10T22:07:00+06:00",
+    "received_at": "2026-12-10T22:07:02+06:00",
+    "customer": {
+     "id": "C-402",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "account_age_days": 200,
+     "last_active_days": 2,
+     "avg_monthly_out": 4000,
+     "home_geo": "Rangpur"
+    },
+    "device_id": "D-402",
+    "geo": "Rangpur",
+    "success": "yes"
+   },
+   "wave": "seq",
+   "status": 400,
+   "body": {
+    "error": "INVALID_FIELD"
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 7,
+    "type": "ANALYST_VERDICT",
+    "ts": "2026-12-10T22:07:00+06:00",
+    "received_at": "2026-12-10T22:07:02+06:00",
+    "ref_seq": 6,
+    "verdict": "MAYBE"
+   },
+   "wave": "seq",
+   "status": 400,
+   "body": {
+    "error": "INVALID_FIELD"
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 7,
+    "type": "CARD_TXN",
+    "ts": "2026-12-10T22:07:00+06:00",
+    "received_at": "2026-12-10T22:07:02+06:00",
+    "customer": {
+     "id": "C-402",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "account_age_days": 200,
+     "last_active_days": 2,
+     "avg_monthly_out": 4000,
+     "home_geo": "Rangpur"
+    },
+    "account_id": "A-402",
+    "amount": 1000,
+    "card_id": "CARD-402",
+    "merchant": {
+     "id": "M-9",
+     "category": "GROCERY",
+     "country": "BD"
+    },
+    "entry_mode": "CHIP"
+   },
+   "wave": "seq",
+   "status": 400,
+   "body": {
+    "error": "INVALID_FIELD"
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 9,
+    "type": "BILL_PAY",
+    "ts": "2026-12-10T22:14:00+06:00",
+    "received_at": "2026-12-10T22:14:02+06:00",
+    "customer": {
+     "id": "C-401",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1000,
+     "last_active_days": 0,
+     "avg_monthly_out": 25000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-401",
+    "amount": 500
+   },
+   "wave": "seq",
+   "status": 400,
+   "body": {
+    "error": "MISSING_FIELD"
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-GHOST-01",
+    "seq": 2,
+    "type": "LOGIN",
+    "ts": "2026-12-10T22:07:00+06:00",
+    "received_at": "2026-12-10T22:07:02+06:00",
+    "customer": {
+     "id": "C-402",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "account_age_days": 200,
+     "last_active_days": 2,
+     "avg_monthly_out": 4000,
+     "home_geo": "Rangpur"
+    },
+    "device_id": "D-402",
+    "geo": "Rangpur",
+    "success": true
+   },
+   "wave": "seq",
+   "status": 400,
+   "body": {
+    "error": "UNKNOWN_SESSION"
+   }
+  },
+  {
+   "raw": "{\"session_id\": \"NW-DELIV-01\", \"seq\": 7, \"type\": \"BILL_PAY\", ",
+   "wave": "seq",
+   "status": 400,
+   "body": {
+    "error": "MALFORMED_JSON"
+   }
+  },
+  {
+   "raw": "[{\"session_id\": \"NW-DELIV-01\", \"seq\": 7, \"type\": \"SESSION_END\"}]",
+   "wave": "seq",
+   "status": 400,
+   "body": {
+    "error": "MALFORMED_JSON"
+   }
+  },
+  {
+   "raw": "null",
+   "wave": "seq",
+   "status": 400,
+   "body": {
+    "error": "MALFORMED_JSON"
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 7,
+    "type": "BILL_PAY",
+    "ts": "2026-12-10T22:07:00+06:00",
+    "received_at": "2026-12-10T22:07:02+06:00",
+    "customer": {
+     "id": "C-402",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "account_age_days": 200,
+     "last_active_days": 2,
+     "avg_monthly_out": 4000,
+     "home_geo": "Rangpur"
+    },
+    "account_id": "A-402",
+    "amount": 1000,
+    "biller_category": "INTERNET"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 4000,
+    "facts": {
+     "f.out_count_10m": 1,
+     "account.balance": 5000
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 9,
+    "type": "BILL_PAY",
+    "ts": "2026-12-10T22:14:00+06:00",
+    "received_at": "2026-12-10T22:14:02+06:00",
+    "customer": {
+     "id": "C-401",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1000,
+     "last_active_days": 0,
+     "avg_monthly_out": 25000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-401",
+    "amount": 500,
+    "biller_category": "GAS"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 44500,
+    "facts": {
+     "f.out_count_10m": 1,
+     "account.balance": 45000
+    }
+   }
+  },
+  {
+   "sleep": 1.0
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 8,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:08:00+06:00",
+    "received_at": "2026-12-10T22:08:02+06:00",
+    "customer": {
+     "id": "C-401",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1000,
+     "last_active_days": 0,
+     "avg_monthly_out": 25000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-401",
+    "amount": 1500,
+    "rail": "NPSB",
+    "device_id": "D-401",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-412",
+     "bank": "Rupali Bank",
+     "name": "Late Payee",
+     "first_seen": "2026-01-01"
+    }
+   },
+   "wave": "seq",
+   "status": 409,
+   "body": {
+    "error": "STALE_SEQ"
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 10,
+    "type": "ANALYST_VERDICT",
+    "ts": "2026-12-10T22:15:00+06:00",
+    "received_at": "2026-12-10T22:15:02+06:00",
+    "ref_seq": 8,
+    "verdict": "FRAUD"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 11,
+    "type": "ANALYST_VERDICT",
+    "ts": "2026-12-10T22:16:00+06:00",
+    "received_at": "2026-12-10T22:16:02+06:00",
+    "ref_seq": 6,
+    "verdict": "LEGIT"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 12,
+    "type": "RULES_UPDATE",
+    "ts": "2026-12-10T22:17:00+06:00",
+    "received_at": "2026-12-10T22:17:00+06:00",
+    "rules": {
+     "version": "D-2",
+     "default": {
+      "decision": "APPROVE",
+      "reason": "NONE"
+     },
+     "rules": [
+      {
+       "id": "DL-HOLD",
+       "priority": 10,
+       "enabled": true,
+       "text": "If the amount is 10000 Taka or more, hold it for the analysts as a social engineering scam, and keep checking the rest."
+      },
+      {
+       "id": "DL-VEL",
+       "priority": 20,
+       "enabled": false,
+       "text": "If the account has made 2 or more outgoing payments (transfers, MFS cash-outs, card payments or bill payments) in the 10 minutes before this one, decline it as an account takeover and keep checking the rest."
+      },
+      {
+       "id": "DL-BAL",
+       "priority": 30,
+       "enabled": true,
+       "text": "If what the customer could still spend from the account just before this event is less than 1 Taka, decline it with no fraud reason, and keep checking the rest."
+      }
+     ]
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 13,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:18:00+06:00",
+    "received_at": "2026-12-10T22:18:02+06:00",
+    "customer": {
+     "id": "C-402",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "account_age_days": 200,
+     "last_active_days": 2,
+     "avg_monthly_out": 4000,
+     "home_geo": "Rangpur"
+    },
+    "account_id": "A-402",
+    "amount": 2000,
+    "rail": "NPSB",
+    "device_id": "D-402",
+    "geo": "Rangpur",
+    "counterparty": {
+     "account_id": "X-421",
+     "bank": "Uttara Bank",
+     "name": "Book Corner",
+     "first_seen": "2026-10-10"
+    }
+   },
+   "wave": "ooo",
+   "block": 1,
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 2000,
+    "facts": {
+     "account.balance": 4000
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 14,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:19:00+06:00",
+    "received_at": "2026-12-10T22:19:02+06:00",
+    "customer": {
+     "id": "C-402",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "account_age_days": 200,
+     "last_active_days": 2,
+     "avg_monthly_out": 4000,
+     "home_geo": "Rangpur"
+    },
+    "account_id": "A-402",
+    "amount": 2500,
+    "rail": "NPSB",
+    "device_id": "D-402",
+    "geo": "Rangpur",
+    "counterparty": {
+     "account_id": "X-421",
+     "bank": "Uttara Bank",
+     "name": "Book Corner",
+     "first_seen": "2026-10-10"
+    }
+   },
+   "wave": "ooo",
+   "block": 1,
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "INSUFFICIENT_FUNDS"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 2000,
+    "facts": {}
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 14,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:19:00+06:00",
+    "received_at": "2026-12-10T22:19:02+06:00",
+    "customer": {
+     "id": "C-402",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "account_age_days": 200,
+     "last_active_days": 2,
+     "avg_monthly_out": 4000,
+     "home_geo": "Rangpur"
+    },
+    "account_id": "A-402",
+    "amount": 2500,
+    "rail": "NPSB",
+    "device_id": "D-402",
+    "geo": "Rangpur",
+    "counterparty": {
+     "account_id": "X-421",
+     "bank": "Uttara Bank",
+     "name": "Book Corner",
+     "first_seen": "2026-10-10"
+    }
+   },
+   "wave": "ooo",
+   "block": 1,
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "INSUFFICIENT_FUNDS"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 2000,
+    "facts": {}
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 5,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:04:00+06:00",
+    "received_at": "2026-12-10T22:04:02+06:00",
+    "customer": {
+     "id": "C-401",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1000,
+     "last_active_days": 0,
+     "avg_monthly_out": 25000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-401",
+    "amount": 4000,
+    "rail": "NPSB",
+    "device_id": "D-401",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-411",
+     "bank": "Agrani Bank",
+     "name": "Kamal Store",
+     "first_seen": null
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "ACCOUNT_TAKEOVER"
+    ],
+    "matched_rules": [
+     "DL-VEL"
+    ],
+    "actions": [],
+    "balance_after": 45000,
+    "facts": {
+     "f.out_count_10m": 2,
+     "account.balance": 45000
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 2,
+    "type": "LOGIN",
+    "ts": "2026-12-10T22:01:00+06:00",
+    "received_at": "2026-12-10T22:01:02+06:00",
+    "customer": {
+     "id": "C-401",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1000,
+     "last_active_days": 0,
+     "avg_monthly_out": 25000,
+     "home_geo": "Dhaka"
+    },
+    "device_id": "D-401",
+    "geo": "Dhaka",
+    "success": true
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 8,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:08:00+06:00",
+    "received_at": "2026-12-10T22:08:02+06:00",
+    "customer": {
+     "id": "C-401",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1000,
+     "last_active_days": 0,
+     "avg_monthly_out": 25000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-401",
+    "amount": 1500,
+    "rail": "NPSB",
+    "device_id": "D-401",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-412",
+     "bank": "Rupali Bank",
+     "name": "Late Payee",
+     "first_seen": "2026-01-01"
+    }
+   },
+   "wave": "seq",
+   "status": 409,
+   "body": {
+    "error": "STALE_SEQ"
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-DELIV-01",
+    "seq": 15,
+    "type": "SESSION_END",
+    "ts": "2026-12-10T22:20:00+06:00",
+    "received_at": "2026-12-10T22:20:02+06:00"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  }
+ ]
+}

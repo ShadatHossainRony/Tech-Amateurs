@@ -1,0 +1,55 @@
+{
+ "rules": [
+  {
+   "source": "delivery DL-HOLD",
+   "text": "If the amount is 10000 Taka or more, hold it for the analysts as a social engineering scam, and keep checking the rest.",
+   "compiled": {
+    "when": {
+     "fact": "event.amount",
+     "op": "gte",
+     "value": 10000
+    },
+    "then": {
+     "decision": "HOLD",
+     "reason": "SOCIAL_ENGINEERING_SCAM",
+     "freeze": false
+    },
+    "stop": false
+   }
+  },
+  {
+   "source": "delivery DL-VEL",
+   "text": "If the account has made 2 or more outgoing payments (transfers, MFS cash-outs, card payments or bill payments) in the 10 minutes before this one, decline it as an account takeover and keep checking the rest.",
+   "compiled": {
+    "when": {
+     "fact": "f.out_count_10m",
+     "op": "gte",
+     "value": 2
+    },
+    "then": {
+     "decision": "DECLINE",
+     "reason": "ACCOUNT_TAKEOVER",
+     "freeze": false
+    },
+    "stop": false
+   }
+  },
+  {
+   "source": "delivery DL-BAL",
+   "text": "If what the customer could still spend from the account just before this event is less than 1 Taka, decline it with no fraud reason, and keep checking the rest.",
+   "compiled": {
+    "when": {
+     "fact": "account.balance",
+     "op": "lt",
+     "value": 1
+    },
+    "then": {
+     "decision": "DECLINE",
+     "reason": "NONE",
+     "freeze": false
+    },
+    "stop": false
+   }
+  }
+ ]
+}
