@@ -105,3 +105,17 @@ def test_structure_guard_and_unknown_fact():
 
 def test_text_integers():
     assert guards.text_integers('amount 50000, -5 and "R-12 7000" and B2B and 10.') == [50000, -5, 10]
+
+
+def test_prompt_examples_pass_schema_and_guards():
+    from app.rules import schema
+    from app.rules.prompt import EXAMPLES
+    for text, out in EXAMPLES:
+        res = guards.check(text, schema.parse_llm_text(out))
+        assert res.problems == [] and res.notes == [], text
+
+
+def test_undefined_note_numbers_count():
+    text = "If failed logins in the 35 minutes before this event are 3 or more"
+    r = rule({"fact": "UNDEFINED:failed logins in the 35 minutes before this event", "op": "gte", "value": 3})
+    assert guards.check_numbers(text, r) == []

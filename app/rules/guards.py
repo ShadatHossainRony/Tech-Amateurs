@@ -133,6 +133,9 @@ def _values(compiled: dict) -> tuple[set, set, set]:
             m = _WINDOW.search(fact)
             if m:
                 windows.add(int(m.group(1)))
+        elif isinstance(fact, str) and fact.startswith(UNDEFINED_PREFIX):
+            # an undefined concept may carry its own number ("failed logins in the 35 minutes before")
+            windows.update(int(n) for n in _INT.findall(fact[len(UNDEFINED_PREFIX):]))
     return ints, strings, windows
 
 
