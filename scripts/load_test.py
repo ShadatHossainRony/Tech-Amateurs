@@ -97,6 +97,7 @@ async def main() -> int:
     parser.add_argument("--base-url", default="http://localhost:8000")
     parser.add_argument("--nights", type=int, default=10)
     parser.add_argument("--burst", type=int, default=30)
+    parser.add_argument("--http2", action="store_true", help="multiplex all requests over HTTP/2 (needs the h2 package)")
     parser.add_argument("--warm", action="store_true",
                         help="open every connection before the bursts (like a grader with a warm connection pool)")
     args = parser.parse_args()
@@ -105,7 +106,7 @@ async def main() -> int:
     # One connection per in-flight request: a client-side queue would delay events by seconds,
     # which breaks the grader's guarantee that a wave arrives within ~100 ms.
     conns = args.nights * (args.burst + 6) + 10
-    async with httpx.AsyncClient(base_url=args.base_url, timeout=15.0,
+    async with httpx.AsyncClient(base_url=args.base_url, timeout=15.0, http2=args.http2,
                                  limits=httpx.Limits(max_connections=conns, max_keepalive_connections=conns)) as client:
         health = await client.get("/health")
         print(f"health: {health.status_code} {health.text}")
