@@ -244,7 +244,7 @@ Results *(to fill)*.
   the server (never in git).
 * Must stay up for the 48-hour evaluation window: **10 Dec 22:00 → 12 Dec 22:00 BST**.
 
-Domain, URL and runbook *(to fill)*.
+**Production URL: https://tech-amateurs.shadathossainrony.dev** · runbook: [`deploy/DEPLOY.md`](deploy/DEPLOY.md).
 
 ---
 
@@ -297,8 +297,8 @@ deploy/Caddyfile · docker-compose.yml · Dockerfile · requirements.txt · requ
 
 | Item | Value |
 |---|---|
-| Base URL | *(to fill)* |
-| GitHub repository | *(to fill)*, public or shared with the organizer account |
+| Base URL | `https://tech-amateurs.shadathossainrony.dev` |
+| GitHub repository | `https://github.com/ShadatHossainRony/Tech-Amateurs`, public or shared with the organizer account |
 | Explanation video | *(to fill)* |
 
 No commits or redeploys after 22:00.

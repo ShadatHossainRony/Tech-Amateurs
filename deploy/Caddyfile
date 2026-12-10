@@ -1,4 +1,5 @@
-{$DOMAIN} {
+# Production site. HTTPS is automatic (Let's Encrypt); never prefix the address with http://
+{$DOMAIN:tech-amateurs.shadathossainrony.dev} {
 	encode gzip
 	reverse_proxy app:8000
 }

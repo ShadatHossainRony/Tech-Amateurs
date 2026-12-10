@@ -16,7 +16,7 @@ services:
   caddy:
     image: caddy:2
     environment:
-      DOMAIN: ${DOMAIN:-localhost}  # read from .env next to this file (localhost if unset)
+      DOMAIN: ${DOMAIN:-tech-amateurs.shadathossainrony.dev}  # production domain; override in .env
     ports:
       - "80:80"
       - "443:443"
