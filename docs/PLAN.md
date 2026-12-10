@@ -23,7 +23,7 @@ A task is marked done only after its **verification** has actually passed.
 | T08 | 8 | Rule engine (operators, strict types, severity) | Must | RE 14 | 15m | — | [x] |
 | T09 | 9 | Keyword table, facts resolver, 49 features | Must | Facts 18 | 35m | T07 | [x] |
 | T10 | 10 | Replay harness + Night 0 green with fixture rules | Must | all | 15m | T05–T09 | [x] |
-| T11 | 11 | LLM rule compiler (prompt, schema, guards, cache, deadline) *(compiler agent)* | Must | RE, Facts, Conseq | 45m | T04, T08 | [ ] |
+| T11 | 11 | LLM rule compiler (prompt, schema, guards, cache, deadline) *(compiler agent)* | Must | RE, Facts, Conseq | 45m | T04, T08 | [~] merged; needs key |
 | T12 | 12 | Compiler eval corpus (~40 rules) + accuracy run *(compiler agent)* | High | RE, Conseq | 25m | T11 | [ ] |
 | T13 | 13 | Synthetic nights (ledger, verdicts, freeze, capacity, errors, OOO) | High | all | 25m | T10 | [ ] |
 | T14 | 14 | Deploy full service + load/concurrency test on live URL | Must | Conc, Iso, uptime | 20m | T10, T11 | [ ] |
@@ -247,5 +247,6 @@ Checklist:
 | 18:40 | Plan created | — |
 | 18:45 | LLM provider → OpenAI; hosting → team VPS (Compose + Caddy); repo and video → team lead | Team decisions |
 | 18:50 | Step 3 local part done: scaffold + docs committed (`f13f0ca`) and pushed to `github.com/ShadatHossainRony/Tech-Amateurs` (remote uses SSH) | HTTPS push had no credentials; SSH key works |
+| 19:25 | Compiler branch merged into `feat/core-engine` (132 tests pass). Production-like run verified: prod deps only, Night 0 40/40, missing key fails safely, load test clean | Next: key in `.env` → model spike → local Docker run → in-depth tests |
 | 19:20 | Core engine done on `feat/core-engine`: T05–T10 verified (109 tests incl. Night 0 = 40/40 checks, live-server replay, load test 6 nights × 30-burst with no errors). Compiler branch's keywords/schema/guards merged early; keyword sets identical | Ahead of plan (Checkpoint A was 20:20) |
 | 19:00 | Work split: compiler (T04, T11, T12) → second Claude agent on `feat/rule-compiler` per `docs/BRIEF_RULE_COMPILER.md`; core → this session on `feat/core-engine` | Parallel branches |
