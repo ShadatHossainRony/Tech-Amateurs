@@ -51,36 +51,9 @@ No model rejected a parameter, and strict Structured Outputs worked for all of t
 **Caveat:** the 3 Night 0 texts are also few-shot examples in the system prompt, so this spike only shows that
 the models can reproduce them. It cannot tell the models apart. The corpus eval below is the deciding data.
 
-**Team decision (19:37 BST): `gpt-5.4-mini`, `reasoning_effort=low`.** Set `NW_MODEL=gpt-5.4-mini`. The name
-is recognized as a reasoning model automatically, so it gets `reasoning_effort` and no `temperature`/`seed`
-(unit-tested). `NW_MODEL_KIND` is not needed.
+**The team picks the model.** Set `NW_MODEL` (and `NW_REASONING_EFFORT` for a reasoning model).
 
 ## Accuracy report (deliverable 5)
-
-### Final: gpt-5.4-mini, low effort (after the prompt fix below)
-
-| run | exact | p50 ms | p95 ms | max ms | retries | overrides | guard problems kept |
-|---|---|---|---|---|---|---|---|
-| 1 | 57/57 | 1406 | 2516 | 2781 | 0 | 0 | 0 |
-| 2 | 57/57 | 1453 | 2766 | 2907 | 0 | 0 | 0 |
-| 3 | 57/57 | 1484 | 2297 | 3125 | 0 | 0 | 0 |
-
-**171/171 (100 %)** over 3 full runs, plus 10/10 targeted runs of the senders near-twin cases. Every category is
-at 100 %.
-
-Before the fix, 8 full runs gave 455/456. The single miss was **c32**: the model marked `f.cp_senders_30m`
-(30 minutes, current event counts) as UNDEFINED in 1 of 8 runs. The cause was the irregular names of the four
-"distinct senders to this payee account" keywords. Fix (`prompt.py`): the near-twin section now lists them as a
-window × current-event grid (15/30/60 counts, 60 does-not-count) and says all four are defined. This explains
-the keyword family in general; it does not hard-code the test case.
-
-Known gaps:
-* The model is not perfectly deterministic: c32 flipped in 1 of 8 runs before the fix. The JSONL cache makes
-  each text's first compile permanent. Pre-warming the cache with every rule text we see in practice nights
-  removes that risk for those texts.
-* The corpus has 57 cases written by one author, and the expected outputs still need a human review.
-
-### Model comparison (run before the choice)
 
 `python -m tests.compiler_eval.run_eval --model <model>`
 
@@ -150,6 +123,6 @@ undefined (3), bangla (2), not (2), outcome (2), empty (2), security (1). Exact 
 3. `get()` returns fresh deep copies, so the engine may keep or mutate them.
 4. pytest-asyncio prints a `asyncio_default_fixture_loop_scope is unset` deprecation warning. If you add pytest
    config (I am not allowed to), set `asyncio_default_fixture_loop_scope = "function"`.
-5. **Set `NW_MODEL=gpt-5.4-mini`** (team decision, 19:37) in `.env.example` and in the VPS `.env`; keep
-   `NW_REASONING_EFFORT=low`. Please also record it in DECISIONS D13 (I may not edit that file).
+5. Once the model is chosen: set `NW_MODEL` in `.env.example` and in the VPS `.env`. If the model is a reasoning
+   model whose name the auto rule does not recognize, set `NW_MODEL_KIND=reasoning`.
 6. Keep `./data` mounted (already in compose) so the compile cache survives restarts.
