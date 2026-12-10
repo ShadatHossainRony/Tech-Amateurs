@@ -130,7 +130,11 @@ def ruleset_facts(ruleset: Mapping[str, Any]) -> list[str]:
 
 def sorted_rules(ruleset: Mapping[str, Any]) -> list[dict]:
     rules = [r for r in ruleset.get("rules", []) if isinstance(r, dict)]
-    return sorted(rules, key=lambda r: (r.get("priority", 0), str(r.get("id", ""))))
+
+    def prio(r: dict) -> int:
+        p = r.get("priority")
+        return p if isinstance(p, int) and not isinstance(p, bool) else 0
+    return sorted(rules, key=lambda r: (prio(r), str(r.get("id", ""))))
 
 
 @dataclass

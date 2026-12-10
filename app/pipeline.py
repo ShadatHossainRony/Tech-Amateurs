@@ -111,10 +111,14 @@ async def _money_out(session: "Session", ev: dict, deadline: float) -> dict:
         actions = [{"type": "FREEZE", "account_id": acct_id}]
         note = "freeze"
 
-    # Step 7: apply the money effect
+    # Step 7: build the complete answer first, then apply the money effect as the very last step, so an
+    # unexpected error can never leave money moved without a matching answer (LED-01).
     internal_to = None
     if ev["type"] == "TRANSFER" and ev["rail"] == "INTERNAL":
         internal_to = ev["counterparty"]["account_id"]
+    balance_after = acct.available - amount if decision in ("APPROVE", "HOLD") else acct.available
+    body = _money_body(decision, reasons, matched_ids, actions, balance_after, facts,
+                       explain(decision, reasons, matched_ids, facts, acct_id, note))
     if decision == "APPROVE":
         ledger.debit(acct_id, amount)
         if internal_to is not None:
@@ -123,9 +127,7 @@ async def _money_out(session: "Session", ev: dict, deadline: float) -> dict:
         ledger.reserve(ev["seq"], acct_id, amount, internal_to, hour)
     if actions:
         ledger.freeze(acct_id)
-
-    return _money_body(decision, reasons, matched_ids, actions, acct.available, facts,
-                       explain(decision, reasons, matched_ids, facts, acct_id, note))
+    return body
 
 
 def _apply_verdict(session: "Session", ev: dict) -> None:

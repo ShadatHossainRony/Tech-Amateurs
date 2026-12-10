@@ -161,6 +161,10 @@ def parse_body(body: bytes) -> dict:
         raise ApiError(400, "MALFORMED_JSON") from None
     if not isinstance(obj, dict):
         raise ApiError(400, "MALFORMED_JSON")
+    try:                                   # e.g. "\ud800": valid JSON syntax but not valid Unicode text (VAL-01)
+        json.dumps(obj, ensure_ascii=False).encode("utf-8")
+    except UnicodeEncodeError:
+        raise ApiError(400, "MALFORMED_JSON") from None
     return obj
 
 

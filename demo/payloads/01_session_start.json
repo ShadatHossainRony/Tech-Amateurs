@@ -1,0 +1,52 @@
+{
+  "session_id": "__SID__",
+  "seq": 1,
+  "type": "SESSION_START",
+  "ts": "2026-12-10T22:30:00+06:00",
+  "received_at": "2026-12-10T22:30:02+06:00",
+  "config": {
+    "night_start": "2026-12-10T22:30:00+06:00",
+    "night_end": "2026-12-10T23:59:00+06:00",
+    "hold_capacity_per_hour": 5,
+    "gap_timeout_ms": 1500,
+    "accounts": [
+      {
+        "account_id": "A-101",
+        "customer_id": "C-101",
+        "balance": 100000
+      },
+      {
+        "account_id": "A-202",
+        "customer_id": "C-202",
+        "balance": 50000
+      }
+    ],
+    "rules": {
+      "version": "R-1",
+      "default": {
+        "decision": "APPROVE",
+        "reason": "NONE"
+      },
+      "rules": [
+        {
+          "id": "R-ATO-02",
+          "priority": 10,
+          "enabled": true,
+          "text": "If the customer's SIM was swapped 60 minutes ago or less, and it's a transfer to a payee they have never paid before, and on top of both of those either the amount is 50000 Taka or more or the account has already sent 1 or more outgoing payments (transfers, MFS cash-outs, card payments or bill payments) in the 10 minutes before this one, then decline it as an account takeover, freeze the account, and don't check any further rules."
+        },
+        {
+          "id": "R-ATO-03",
+          "priority": 20,
+          "enabled": true,
+          "text": "If the customer has failed to log in 2 or more times in the 45 minutes before this event, and their SIM was swapped 60 minutes ago or less, hold it for the analysts as an account takeover, and keep checking the rest."
+        },
+        {
+          "id": "R-MULE",
+          "priority": 30,
+          "enabled": true,
+          "text": "If it's a transfer to a payee the bank's analysts have confirmed as a fraudster, decline it as mule activity, and don't check any further rules."
+        }
+      ]
+    }
+  }
+}

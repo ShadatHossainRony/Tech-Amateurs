@@ -1,0 +1,28 @@
+{
+  "session_id": "__SID__",
+  "seq": 12,
+  "type": "RULES_UPDATE",
+  "ts": "2026-12-10T23:45:00+06:00",
+  "received_at": "2026-12-10T23:45:02+06:00",
+  "rules": {
+    "version": "R-2",
+    "default": {
+      "decision": "APPROVE",
+      "reason": "NONE"
+    },
+    "rules": [
+      {
+        "id": "R-MULE",
+        "priority": 10,
+        "enabled": true,
+        "text": "If it's a transfer to a payee the bank's analysts have confirmed as a fraudster, decline it as mule activity, and don't check any further rules."
+      },
+      {
+        "id": "R-SPEND",
+        "priority": 20,
+        "enabled": true,
+        "text": "If the amount is more than 300 percent of the customer's average monthly outgoing amount, hold it for the analysts as a social engineering scam, and keep checking the rest."
+      }
+    ]
+  }
+}

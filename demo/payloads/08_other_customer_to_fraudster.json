@@ -1,0 +1,27 @@
+{
+  "session_id": "__SID__",
+  "seq": 8,
+  "type": "TRANSFER",
+  "ts": "2026-12-10T23:20:00+06:00",
+  "received_at": "2026-12-10T23:20:02+06:00",
+  "customer": {
+    "id": "C-202",
+    "segment": "BUSINESS",
+    "age_band": "36-45",
+    "account_age_days": 900,
+    "last_active_days": 2,
+    "avg_monthly_out": 10000,
+    "home_geo": "Dhaka"
+  },
+  "account_id": "A-202",
+  "amount": 2000,
+  "rail": "NPSB",
+  "device_id": "D-7781",
+  "geo": "Dhaka",
+  "counterparty": {
+    "account_id": "X-777",
+    "bank": "City Bank",
+    "name": "Payee X-777",
+    "first_seen": null
+  }
+}

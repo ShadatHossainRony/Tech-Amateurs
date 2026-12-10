@@ -9,7 +9,8 @@ Extra knobs (read from the environment here, see docs/COMPILER.md):
   NW_COMPILE_ATTEMPTS      LLM attempts per text, including the guard retry (default 2)
   NW_COMPILE_VOTES         independent compiles per new text, compared by meaning (default 2; a third
                            breaks a disagreement; 1 disables voting)
-  NW_COMPILE_FAIL_BACKOFF_S  seconds before a failed text is tried again (default 20)
+  NW_COMPILE_FAIL_BACKOFF_S  seconds before a failed text is retried by a later money event (default 3)
+  NW_COMPILE_RETRY_PAUSE_S   random pause (up to this) before retrying after an API/network error (default 0.4)
   NW_SEED                  seed sent to non-reasoning models (default 7)
   NW_MODEL_KIND            "reasoning" | "chat" | "auto" (default auto: guessed from the model name)
 """
@@ -22,11 +23,14 @@ import hashlib
 import json
 import logging
 import os
+import random
 import re
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+
+import openai  # noqa: F401  warm import at startup: a lazy import stalled the event loop on the first compile (DL-09)
 
 from app.config import settings as default_settings
 from app.rules import guards, schema
@@ -69,6 +73,7 @@ class CompileResult:
     problems: list[str] = field(default_factory=list)   # guard problems left on the chosen candidate
     notes: list[str] = field(default_factory=list)      # outcome corrections
     votes: str = ""                                       # e.g. "2/2" (voting)
+    confident: bool = True                                # False: no majority / single vote -> never persisted
 
 
 class RuleCompiler:
@@ -83,7 +88,8 @@ class RuleCompiler:
         self.use_stores = use_stores
         self.attempts = max(1, _env_int("NW_COMPILE_ATTEMPTS", 2))
         self.votes = max(1, _env_int("NW_COMPILE_VOTES", 2))
-        self.fail_backoff_s = _env_float("NW_COMPILE_FAIL_BACKOFF_S", 20.0)
+        self.fail_backoff_s = _env_float("NW_COMPILE_FAIL_BACKOFF_S", 3.0)
+        self.retry_pause_s = _env_float("NW_COMPILE_RETRY_PAUSE_S", 0.4)
         self.seed = _env_int("NW_SEED", 7)
         self.model_kind = os.environ.get("NW_MODEL_KIND", "auto").strip().lower() or "auto"
         self._mem: dict[str, dict] = {}
@@ -179,8 +185,9 @@ class RuleCompiler:
     # -----------------------------------------------------------------------------------------------------------
     # tasks and in-flight dedup
     # -----------------------------------------------------------------------------------------------------------
-    def _task_for(self, text: str) -> asyncio.Future:
-        """A future for this text's compile, shared by every caller. Never raises (needs a running loop)."""
+    def _task_for(self, text: str, respect_backoff: bool = True) -> asyncio.Future:
+        """A future for this text's compile, shared by every caller. Never raises (needs a running loop).
+        respect_backoff=False (a new ruleset handle) retries a recently failed text at once (CMP-01)."""
         loop = asyncio.get_running_loop()
         if text in self._mem:
             fut = loop.create_future()
@@ -190,7 +197,7 @@ class RuleCompiler:
         if task is not None:
             return task
         failed = self._failed_at.get(text)
-        if failed is not None and time.monotonic() - failed < self.fail_backoff_s:
+        if respect_backoff and failed is not None and time.monotonic() - failed < self.fail_backoff_s:
             fut = loop.create_future()
             fut.set_exception(CompileError("compile failed recently; backing off"))
             fut.exception()  # mark retrieved
@@ -219,7 +226,7 @@ class RuleCompiler:
         res = await self._compile_llm(text)
         self._mem[text] = res.compiled
         self._failed_at.pop(text, None)
-        if self.use_stores and not res.problems:
+        if self.use_stores and not res.problems and res.confident:
             self._persist(text, res.compiled)
         return res
 
@@ -322,7 +329,7 @@ class RuleCompiler:
         ms = (time.monotonic() - t0) * 1000
         log.info("compile %s voted %d/%d in %.0f ms", h, agree, total, ms)
         return CompileResult(chosen.compiled, "llm", ms, chosen.attempts, chosen.problems, chosen.notes,
-                             votes=f"{agree}/{total}")
+                             votes=f"{agree}/{total}", confident=agree >= 2)
 
     async def _compile_llm_once(self, text: str) -> CompileResult:
         h = text_hash(text)
@@ -346,6 +353,8 @@ class RuleCompiler:
                 errors.append(f"{type(e).__name__}: {e}")
                 log.warning("compile %s attempt %d error in %.0f ms: %s", h, n, (time.monotonic() - a0) * 1000,
                             errors[-1])
+                if n < self.attempts and self.retry_pause_s > 0:   # CMP-02: don't hammer a struggling API
+                    await asyncio.sleep(random.uniform(self.retry_pause_s / 2, self.retry_pause_s))
                 continue
             log.info("compile %s attempt %d in %.0f ms; problems=%s notes=%s", h, n,
                      (time.monotonic() - a0) * 1000, res.problems, res.notes)
@@ -361,6 +370,10 @@ class RuleCompiler:
         if best.problems:
             log.error("compile %s kept a candidate with guard problems: %s", h, best.problems)
         return CompileResult(best.compiled, "llm", ms, n, best.problems, best.notes)
+
+
+def _prio(value: Any) -> int:
+    return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
 def vote_key(compiled: dict) -> str:
@@ -429,6 +442,11 @@ class RulesetHandle:
 
     async def get(self, timeout_s: float) -> dict:
         try:
+            # CMP-01: a compile that failed (429, 5xx, timeout) is retried by later money events, throttled by the
+            # backoff, instead of disabling the rule for the rest of the ruleset.
+            for text, fut in list(self._futures.items()):
+                if fut.done() and (fut.cancelled() or fut.exception() is not None):
+                    self._futures[text] = self._compiler._task_for(text)
             pending = [f for f in self._futures.values() if not f.done()]
             if pending and timeout_s > 0:
                 await asyncio.wait(pending, timeout=timeout_s)
@@ -450,7 +468,7 @@ class RulesetHandle:
             c = copy.deepcopy(fut.result().compiled)
             rules.append({"id": r.get("id"), "priority": r.get("priority"), "when": c["when"], "then": c["then"],
                           "stop": c["stop"]})
-        rules.sort(key=lambda x: (x["priority"], x["id"]))
+        rules.sort(key=lambda x: (_prio(x.get("priority")), str(x.get("id"))))
         if failed:
             log.warning("ruleset %s incomplete: %s not compiled", self._version, failed)
         return {"version": self._version, "default": dict(self._default), "rules": rules,

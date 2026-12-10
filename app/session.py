@@ -66,6 +66,7 @@ class Session:
         self._worker: asyncio.Task | None = None
         self._timer: asyncio.TimerHandle | None = None
         self.last_activity = loop.time()
+        self.last_arrival = self.last_activity       # last NEW event (drives the gap extension, ORD-01)
         self.ruleset_handle = self._ruleset(cfg["rules"])
 
         # SESSION_START is sent alone and processed on arrival.
@@ -112,6 +113,7 @@ class Session:
         slot = Slot(seq, fp, ev, now, now + self.budget_s, loop.create_future())
         self.slots[seq] = slot
         self.pending.add(seq)
+        self.last_arrival = now
         if ev["type"] == "RULES_UPDATE":                      # compile early, before its turn
             try:
                 self.compiler.prefetch(ev["rules"])
@@ -155,7 +157,7 @@ class Session:
             first = min(s.arrived for s in waiting)
             deadline = first + self.gap_s
             if self.gap_quiet_s > 0:
-                deadline = min(max(deadline, self.last_activity + self.gap_quiet_s), first + self.gap_max_s)
+                deadline = min(max(deadline, self.last_arrival + self.gap_quiet_s), first + self.gap_max_s)
             now = loop.time()
             if now >= deadline:
                 low = min(s.seq for s in waiting)
@@ -192,13 +194,16 @@ class Session:
 
 
 def _fallback_body(session: Session, ev: dict) -> dict:
-    """Safest well-formed answer after an internal error (DECISIONS D17)."""
+    """Safest well-formed answer after an internal error (DECISIONS D17). The pipeline applies money effects
+    last, so after an error nothing was applied: the answer must say so. Money-out -> DECLINE (no effect, LED-01);
+    money-in -> APPROVE only reflects the balance as it stands."""
     if ev["type"] not in MONEY_OUT and ev["type"] not in ("SALARY_CREDIT", "REMITTANCE_IN"):
         return ack_body()
     acct = session.ledger.accounts.get(ev.get("account_id"))
     balance = acct.available if acct else None
-    return {"decision": "APPROVE", "reason_codes": ["NONE"], "matched_rules": [], "actions": [],
-            "balance_after": balance, "facts": {}, "explanation": "internal error; default answer"}
+    decision = "DECLINE" if ev["type"] in MONEY_OUT else "APPROVE"
+    return {"decision": decision, "reason_codes": ["NONE"], "matched_rules": [], "actions": [],
+            "balance_after": balance, "facts": {}, "explanation": f"internal error; {decision} with no money effect"}
 
 
 class _EmptyHandle:

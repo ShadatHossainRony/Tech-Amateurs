@@ -1,0 +1,27 @@
+{
+  "session_id": "__SID__",
+  "seq": 10,
+  "type": "TRANSFER",
+  "ts": "2026-12-10T23:35:00+06:00",
+  "received_at": "2026-12-10T23:35:02+06:00",
+  "customer": {
+    "id": "C-101",
+    "segment": "SALARIED",
+    "age_band": "26-35",
+    "account_age_days": 1460,
+    "last_active_days": 1,
+    "avg_monthly_out": 30000,
+    "home_geo": "Rajshahi"
+  },
+  "account_id": "A-101",
+  "amount": 100,
+  "rail": "NPSB",
+  "device_id": "D-7781",
+  "geo": "Dhaka",
+  "counterparty": {
+    "account_id": "X-500",
+    "bank": "City Bank",
+    "name": "Payee X-500",
+    "first_seen": "2025-06-01"
+  }
+}

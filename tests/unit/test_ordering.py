@@ -110,9 +110,10 @@ async def test_gap_wait_is_capped_even_with_traffic(client, compiler):
     loop = asyncio.get_running_loop()
     t0 = loop.time()
     waiting = asyncio.create_task(post(client, transfer("SQ2", 3, 2, 100)))
-    extra = []
-    while not waiting.done() and loop.time() - t0 < 2.0:   # keep the night busy (duplicates wait, so fire them)
-        extra.append(asyncio.create_task(client.post("/decide", json=transfer("SQ2", 3, 2, 100))))
+    extra, nxt = [], 4
+    while not waiting.done() and loop.time() - t0 < 2.0:   # keep the night busy with NEW events (ORD-01)
+        extra.append(asyncio.create_task(client.post("/decide", json=transfer("SQ2", nxt, nxt, 100))))
+        nxt += 1
         await asyncio.sleep(0.1)
     status, _ = await waiting
     await asyncio.gather(*extra)
@@ -130,3 +131,19 @@ async def test_deadline_guard_drops_an_out_of_time_event_without_effect(client, 
     assert nxt["balance_after"] == 99900                               # seq 3's 500 was never debited
     session = app.state.manager.sessions["DG1"]
     assert [e["seq"] for e in session.history] == [1, 4]
+
+
+async def test_duplicates_do_not_extend_the_gap_wait(client, compiler):
+    """ORD-01: only NEW events keep a gap open; duplicate traffic must not stretch it to the cap."""
+    app.state.manager = SessionManager(compiler, 7.0, 7200, gap_grace_s=0.0, gap_quiet_s=0.3, gap_max_s=2.0)
+    await post(client, start("SQ3", gap_ms=200))
+    loop = asyncio.get_running_loop()
+    t0 = loop.time()
+    waiting = asyncio.create_task(post(client, transfer("SQ3", 3, 2, 100)))
+    dups = []
+    while not waiting.done() and loop.time() - t0 < 2.5:
+        dups.append(asyncio.create_task(client.post("/decide", json=transfer("SQ3", 3, 2, 100))))
+        await asyncio.sleep(0.05)
+    status, _ = await waiting
+    await asyncio.gather(*dups)
+    assert status == 200 and loop.time() - t0 < 0.6        # base 0.2 s + quiet 0.3 s, not the 2.0 s cap
