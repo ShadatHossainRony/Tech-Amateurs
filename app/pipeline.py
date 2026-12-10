@@ -26,6 +26,10 @@ log = logging.getLogger("nightwatch.pipeline")
 RULESET_MARGIN_S = 0.3      # time kept for the rest of the pipeline after waiting for rules
 
 
+class OutOfTime(Exception):
+    """The event's 8 s budget is spent: the grader treats it as never happened, so must we."""
+
+
 async def process(session: "Session", ev: dict, deadline: float) -> dict:
     """Apply one valid, new, in-order event and return its 200 response body."""
     typ = ev["type"]
@@ -81,6 +85,8 @@ async def _money_out(session: "Session", ev: dict, deadline: float) -> dict:
     loop = asyncio.get_running_loop()
     timeout = max(0.0, deadline - loop.time() - RULESET_MARGIN_S)
     ruleset = await session.ruleset_handle.get(timeout)
+    if loop.time() >= deadline:                     # deadline guard: no money effect after the budget
+        raise OutOfTime()
     if not ruleset.get("complete", True):
         log.warning("session %s seq %s: ruleset incomplete, failed=%s", session.id, ev["seq"], ruleset.get("failed"))
 

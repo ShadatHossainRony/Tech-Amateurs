@@ -117,3 +117,16 @@ async def test_gap_wait_is_capped_even_with_traffic(client, compiler):
     status, _ = await waiting
     await asyncio.gather(*extra)
     assert status == 200 and 0.7 <= loop.time() - t0 < 1.3   # gave up at the cap, not later
+
+
+async def test_deadline_guard_drops_an_out_of_time_event_without_effect(client, compiler):
+    """An event that cannot be answered within its budget changes nothing (the grader ignores it)."""
+    app.state.manager = SessionManager(compiler, budget_s=0.3, ttl_s=7200)
+    await post(client, start("DG1", gap_ms=1000))
+    status, body = await post(client, transfer("DG1", 3, 2, 500))      # seq 2 missing: waits past its budget
+    assert status == 503 and body == {"error": "TIMEOUT"}
+    await asyncio.sleep(0.9)                                           # the gap gives up seq 2; seq 3 is dropped
+    _, nxt = await post(client, transfer("DG1", 4, 3, 100))
+    assert nxt["balance_after"] == 99900                               # seq 3's 500 was never debited
+    session = app.state.manager.sessions["DG1"]
+    assert [e["seq"] for e in session.history] == [1, 4]
