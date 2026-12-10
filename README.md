@@ -2,8 +2,8 @@
 
 **BYTE CITY AI Hackathon · RUET CSE Fest 2K27 · Mission 01 (online preliminary)**
 
-> **Status:** under construction. The build plan and live task tracker are in [`docs/PLAN.md`](docs/PLAN.md).
-> Sections marked *(to fill)* are completed before submission.
+> **Live at https://tech-amateurs.shadathossainrony.dev**: deployed, audited and verified in production
+> (10 Dec 2026). Test results: §7. Video walkthrough: [`demo/VIDEO_DEMO.md`](demo/VIDEO_DEMO.md).
 
 ---
 
@@ -157,6 +157,8 @@ How we make the translation reliable:
 | **Constrained LLM output** | An OpenAI model returns JSON through Structured Outputs (a strict JSON schema). Fact names come only from the official keyword table (93 keywords). A concept the table does not define becomes an explicit `UNDEFINED` leaf, which always reads as *missing* (as the spec requires). |
 | **Validator** | Checks every node: known keyword, valid operator, value type matches the operator, valid decision and reason. |
 | **Deterministic cross-checks** | Outcome words are fixed by the spec ("hold", "as an account takeover", "freeze the account", "don't check any further rules"), so a regex double-checks decision, reason, freeze and stop. Every number and every quoted string in the text must appear in the compiled rule, and a mismatch triggers a retry. |
+| **Voting** | Each new rule text is compiled twice in parallel; if the two mean the same (equivalent forms are normalised), it's accepted, otherwise a third compile decides by majority. Only agreed results go into the permanent cache |
+| **Retries** | A compile that fails on a transient API error (429, 5xx, timeout) is retried with a short random pause, and again by later money events after a 3 s backoff, so one bad moment never disables a rule for the night |
 | **Cache + in-flight dedup** | Same text, same compiled rule, every time (determinism). Many nights starting at once trigger a single LLM call. The cache is persisted to disk. |
 | **Background compile** | Rules events are acknowledged at once. Money events wait for their ruleset with a deadline, so no response breaks the 8 s limit. We never answer `422`, because the spec says it is never the expected answer. |
 
@@ -203,7 +205,11 @@ All configuration comes from environment variables. Secrets never go in the repo
 | `NW_RULE_FIXTURES` | `tests/fixtures/compiled_rules.json` | Pre-compiled rules, checked before calling the LLM |
 | `NW_CACHE_PATH` | `data/compile_cache.jsonl` | Persistent compile cache |
 | `NW_COMPILE_TIMEOUT_S` | `6.0` | Timeout of one LLM compile call |
-| `NW_REQUEST_BUDGET_S` | `7.0` | Longest we ever hold a `/decide` request (grader limit is 8 s) |
+| `NW_REQUEST_BUDGET_S` | `7.0` | Per-event budget. Past it, an event is dropped with no effect (deadline guard; the grader ignores events answered after 8 s) |
+| `NW_GAP_GRACE_MS` | `500` | Margin added to `config.gap_timeout_ms` before a missing seq is given up |
+| `NW_GAP_QUIET_MS` / `NW_GAP_MAX_MS` | `1000` / `4000` | While NEW events of the night keep arriving the wait extends, until 1 s of quiet; never longer than 4 s |
+| `NW_COMPILE_VOTES` | `2` | Independent compiles per new rule text (1 disables voting) |
+| `NW_COMPILE_FAIL_BACKOFF_S` / `NW_COMPILE_RETRY_PAUSE_S` | `3` / `0.4` | Retry throttle after a failed compile / pause before an attempt after an API error |
 | `NW_REASON_POLICY` | `all_matched` | How `reason_codes` is built when several rules match (see `docs/DECISIONS.md` D3) |
 | `NW_SESSION_TTL_S` | `7200` | Idle nights are evicted from memory after this |
 | `LOG_LEVEL` | `INFO` | Logging level |
@@ -229,7 +235,23 @@ python -m scripts.load_test --base-url ...  # concurrent nights + 30-request bur
 | Compiler eval | % of rule texts compiled exactly right, p50/p95 latency |
 | Load test | No overspend under bursts; all responses < 8 s; nights don't interfere |
 
-Results *(to fill)*.
+**Results (10 Dec 2026, 21:00 BST):**
+
+| What | Result |
+|---|---|
+| Full suite (`pytest -q`): unit tests + 6 independent audits | **808 passed**, 9 skipped (spec-ambiguous inputs), 1 expected failure (accepted limitation: integers over 4300 digits) |
+| Organizers' Night 0 | 40/40 checks, locally and on production |
+| Four nights with expected answers derived by hand from the spec | 1,322 checks, all pass |
+| Independent reference ledger (holds, verdicts, capacity across midnight, INTERNAL, freeze) | 37/37 scenarios |
+| All 93 keywords: window edges, current-event inclusion, missing values, all 16 combinations of A∧B∧(C∨D) | 152/152 |
+| LLM compiler (`gpt-5.4-mini`, voting) | 57/57 corpus; 16/16 hard cases by meaning; 45/45 new official-style wordings that got an answer |
+| Live nights with real LLM compiles (production) | 146/146 checks |
+| Gap handling | One combined wait: 1, 7, 20 or non-consecutive missing seqs given up after 2.0 s |
+| Production latency (20 sequential money events) | client p50 239 ms; server p50 2.4 ms, max 43 ms |
+| Production bursts (HTTP/2) | up to 10 nights × 30 simultaneous events: no errors, no overspend, slowest 2.0 s end to end |
+| Video demo rehearsal (`demo/rehearse.sh`) on production | 26/26 checks |
+
+Audit reports, findings and fixes: [`audit/`](audit/).
 
 ---
 
@@ -244,7 +266,9 @@ Results *(to fill)*.
   the server (never in git).
 * Must stay up for the 48-hour evaluation window: **10 Dec 22:00 → 12 Dec 22:00 BST**.
 
-**Production URL: https://tech-amateurs.shadathossainrony.dev** · runbook: [`deploy/DEPLOY.md`](deploy/DEPLOY.md).
+**Production:** `https://tech-amateurs.shadathossainrony.dev` (team VPS, Docker Compose, Caddy with a Let's Encrypt
+certificate valid until 10 Mar 2027). Runbook: [`deploy/DEPLOY.md`](deploy/DEPLOY.md). Readiness review:
+[`audit/DEPLOYMENT_READINESS.md`](audit/DEPLOYMENT_READINESS.md).
 
 ---
 
@@ -276,7 +300,12 @@ tests/
   nights/           synthetic nights with expected responses
   compiler_eval/    rule-text corpus + accuracy runner
 scripts/            load test, helpers
-docs/               SPEC, ARCHITECTURE, PLAN, DECISIONS
+docs/               SPEC, ARCHITECTURE, PLAN, DECISIONS, BRIEF_RULE_COMPILER, COMPILER
+audit/              audit tracker, findings, rule coverage matrix, performance and deployment reports
+demo/               video demo guide, cheat sheet, setup.sh, rehearse.sh, payloads
+tests/audit/        the six independent audit suites
+tests/live/         live-LLM end-to-end nights and hard compiler cases
+tests/nights/       synthetic nights with hand-derived expected answers
 deploy/Caddyfile · docker-compose.yml · Dockerfile · requirements.txt · requirements-dev.txt · .env.example · .gitignore
 ```
 
@@ -299,10 +328,19 @@ deploy/Caddyfile · docker-compose.yml · Dockerfile · requirements.txt · requ
 |---|---|
 | Base URL | `https://tech-amateurs.shadathossainrony.dev` |
 | GitHub repository | `https://github.com/ShadatHossainRony/Tech-Amateurs`, public or shared with the organizer account |
-| Explanation video | *(to fill)* |
+| Explanation video | *(link added at submission)* |
 
 No commits or redeploys after 22:00.
 
 ## 12. Known limitations
 
-*(to fill after final testing)*
+* **Rule translation uses an LLM.** It is validated, cross-checked, voted on and cached, but a wording far outside
+  the desk's published conventions could still be mistranslated. A rule that cannot be compiled counts as never
+  matching (DECISIONS D9); we never answer 422 (D5).
+* **Interpretations where the spec is silent** are listed in `docs/DECISIONS.md`. The main ones: most severe
+  decision wins when several rules match (D2), `reason_codes` policy (D3), duplicates compared without
+  `received_at` (D6).
+* **In-memory state:** a restart loses only the nights running at that moment; compiled rules persist in `./data`.
+* **Very large bursts of brand-new TLS connections** (about 190 at once from one client) were slow once in testing,
+  while the app itself stayed fast. HTTP/2 or keep-alive clients are unaffected.
+* **Integers longer than 4300 digits** are rejected as `MALFORMED_JSON` (a Python limit).
