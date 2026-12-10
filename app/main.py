@@ -53,7 +53,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="Night Watch", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
-app.state.manager = SessionManager(make_compiler(), settings.request_budget_s, settings.session_ttl_s)
+app.state.manager = SessionManager(make_compiler(), settings.request_budget_s, settings.session_ttl_s,
+                                   settings.gap_grace_s)
 
 
 @app.get("/health")

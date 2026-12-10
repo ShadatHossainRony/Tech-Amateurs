@@ -46,14 +46,14 @@ class Slot:
 
 
 class Session:
-    def __init__(self, start: dict, fp: str, compiler: Any, budget_s: float):
+    def __init__(self, start: dict, fp: str, compiler: Any, budget_s: float, gap_grace_s: float = 0.0):
         loop = asyncio.get_running_loop()
         cfg = start["config"]
         self.id: str = start["session_id"]
         self.compiler = compiler
         self.budget_s = budget_s
         self.ledger = Ledger(cfg["accounts"], cfg["hold_capacity_per_hour"])
-        self.gap_s = max(0, cfg["gap_timeout_ms"]) / 1000.0
+        self.gap_s = max(0, cfg["gap_timeout_ms"]) / 1000.0 + gap_grace_s
         self.history: list[dict] = []
         self.processed: dict[int, dict] = {}
         self.decisions: dict[int, str] = {}
@@ -197,16 +197,17 @@ class _EmptyHandle:
 
 
 class SessionManager:
-    def __init__(self, compiler: Any, budget_s: float, ttl_s: float):
+    def __init__(self, compiler: Any, budget_s: float, ttl_s: float, gap_grace_s: float = 0.0):
         self.compiler = compiler
         self.budget_s = budget_s
+        self.gap_grace_s = gap_grace_s
         self.ttl_s = ttl_s
         self.sessions: dict[str, Session] = {}
 
     async def handle(self, ev: dict, fp: str) -> Stored:
         session = self.sessions.get(ev["session_id"])
         if session is None:                                   # validation guarantees SESSION_START
-            self.sessions[ev["session_id"]] = Session(ev, fp, self.compiler, self.budget_s)
+            self.sessions[ev["session_id"]] = Session(ev, fp, self.compiler, self.budget_s, self.gap_grace_s)
             return Stored(200, ack_body())
         return await session.submit(ev, fp)
 

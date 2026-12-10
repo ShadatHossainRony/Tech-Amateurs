@@ -17,12 +17,12 @@ A task is marked done only after its **verification** has actually passed.
 | T02b | 2 | README + docs (this plan), team review | Critical | all | 10m | T02 | [~] review |
 | T03 | 3 | Scaffold repo + `/health` deployed on HTTPS (VPS) | Must | uptime | 15m | T02 | [~] |
 | T04 | 4 | OpenAI latency/accuracy spike → team picks model *(compiler agent)* | Must | RE 14, Conseq 12 | 15m | `OPENAI_API_KEY` in `.env` | [!] needs key |
-| T05 | 5 | Request validation (all 400 codes) | Must | Validation 7 | 20m | T03 | [ ] |
-| T06 | 6 | Session: reorder, gap timer, duplicates, 409s, worker | Must | OOO 12, Idem 9, Conc 12, Iso 6 | 30m | T03 | [ ] |
-| T07 | 7 | Ledger + decision pipeline + verdicts | Must | Ledger 10, Conseq 12 | 30m | T06 | [ ] |
-| T08 | 8 | Rule engine (operators, strict types, severity) | Must | RE 14 | 15m | — | [ ] |
-| T09 | 9 | Keyword table, facts resolver, 49 features | Must | Facts 18 | 35m | T07 | [ ] |
-| T10 | 10 | Replay harness + Night 0 green with fixture rules | Must | all | 15m | T05–T09 | [ ] |
+| T05 | 5 | Request validation (all 400 codes) | Must | Validation 7 | 20m | T03 | [x] |
+| T06 | 6 | Session: reorder, gap timer, duplicates, 409s, worker | Must | OOO 12, Idem 9, Conc 12, Iso 6 | 30m | T03 | [x] |
+| T07 | 7 | Ledger + decision pipeline + verdicts | Must | Ledger 10, Conseq 12 | 30m | T06 | [x] |
+| T08 | 8 | Rule engine (operators, strict types, severity) | Must | RE 14 | 15m | — | [x] |
+| T09 | 9 | Keyword table, facts resolver, 49 features | Must | Facts 18 | 35m | T07 | [x] |
+| T10 | 10 | Replay harness + Night 0 green with fixture rules | Must | all | 15m | T05–T09 | [x] |
 | T11 | 11 | LLM rule compiler (prompt, schema, guards, cache, deadline) *(compiler agent)* | Must | RE, Facts, Conseq | 45m | T04, T08 | [ ] |
 | T12 | 12 | Compiler eval corpus (~40 rules) + accuracy run *(compiler agent)* | High | RE, Conseq | 25m | T11 | [ ] |
 | T13 | 13 | Synthetic nights (ledger, verdicts, freeze, capacity, errors, OOO) | High | all | 25m | T10 | [ ] |
@@ -247,4 +247,5 @@ Checklist:
 | 18:40 | Plan created | — |
 | 18:45 | LLM provider → OpenAI; hosting → team VPS (Compose + Caddy); repo and video → team lead | Team decisions |
 | 18:50 | Step 3 local part done: scaffold + docs committed (`f13f0ca`) and pushed to `github.com/ShadatHossainRony/Tech-Amateurs` (remote uses SSH) | HTTPS push had no credentials; SSH key works |
+| 19:20 | Core engine done on `feat/core-engine`: T05–T10 verified (109 tests incl. Night 0 = 40/40 checks, live-server replay, load test 6 nights × 30-burst with no errors). Compiler branch's keywords/schema/guards merged early; keyword sets identical | Ahead of plan (Checkpoint A was 20:20) |
 | 19:00 | Work split: compiler (T04, T11, T12) → second Claude agent on `feat/rule-compiler` per `docs/BRIEF_RULE_COMPILER.md`; core → this session on `feat/core-engine` | Parallel branches |
