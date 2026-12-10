@@ -297,7 +297,7 @@ Runbook: [`deploy/DEPLOY.md`](deploy/DEPLOY.md).
 | `NW_MODEL` / `NW_REASONING_EFFORT` | `gpt-5.4-mini` / `low` | Rule-compiler model (chosen by measurement) |
 | `NW_COMPILE_VOTES` | `2` | Independent compiles per new rule text (1 = no voting) |
 | `NW_COMPILE_FAIL_BACKOFF_S` / `NW_COMPILE_RETRY_PAUSE_S` | `3` / `0.4` | Retry throttle / pause after an API error |
-| `NW_REQUEST_BUDGET_S` | `7.0` | Per-event budget; past it an event is dropped with no effect |
+| `NW_REQUEST_BUDGET_S` | `6.0` | Per-event budget; past it an event is dropped with no effect (2 s clear of the 8 s limit) |
 | `NW_GAP_GRACE_MS` / `NW_GAP_QUIET_MS` / `NW_GAP_MAX_MS` | `500` / `1000` / `4000` | Gap wait margin, extension while busy, cap |
 | `NW_REASON_POLICY` | `all_matched` | `reason_codes` policy (DECISIONS D3) |
 | `NW_COMPILER_MODE` | `llm` | `llm` or `fixtures` |

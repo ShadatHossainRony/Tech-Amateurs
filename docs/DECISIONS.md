@@ -40,6 +40,7 @@ Every choice that the spec does not dictate. **Status:** ✅ approved by the tea
 |---|---|
 | 18:35 | D1, D2 approved by the team. Log created |
 | 18:45 | D13 provider = OpenAI; D14 hosting = team VPS; D20 repo owner and video. Docs updated to match |
+| 21:30 | D21: per-event budget 7.0 → 6.0 s (`NW_REQUEST_BUDGET_S`): a failing compile now answers at about 6 s instead of 7 s, leaving room for a new TLS connection from the grader. Measured: slowest successful voted compile about 3.2 s |
 | 20:32 | D22: compiler voting + country clarification in the prompt |
 | 20:08 | Organizers' 8-second rule reviewed: D21 deadline guard added; D7 base back to 2.0 s (events of a wave arrive within 100 ms), cap 4.0 s. Rate limits measured: 5000 RPM / 2M TPM |
 | 20:05 | D7: adaptive gap wait (extend while the night is active, 1 s quiet, 4.5 s cap) after production showed a straggler beyond 3.0 s with 3 nights |

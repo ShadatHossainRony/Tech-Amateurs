@@ -46,7 +46,7 @@ def load_settings() -> Settings:
         rule_fixtures=PROJECT_ROOT / _env("NW_RULE_FIXTURES", "tests/fixtures/compiled_rules.json"),
         cache_path=PROJECT_ROOT / _env("NW_CACHE_PATH", "data/compile_cache.jsonl"),
         compile_timeout_s=float(_env("NW_COMPILE_TIMEOUT_S", "6.0")),
-        request_budget_s=float(_env("NW_REQUEST_BUDGET_S", "7.0")),
+        request_budget_s=float(_env("NW_REQUEST_BUDGET_S", "6.0")),
         gap_grace_s=float(_env("NW_GAP_GRACE_MS", "500")) / 1000.0,
         gap_quiet_s=float(_env("NW_GAP_QUIET_MS", "1000")) / 1000.0,
         gap_max_s=float(_env("NW_GAP_MAX_MS", "4000")) / 1000.0,
