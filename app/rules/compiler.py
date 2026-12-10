@@ -7,6 +7,8 @@ Everything runs on the web server's single asyncio loop: no blocking calls.
 
 Extra knobs (read from the environment here, see docs/COMPILER.md):
   NW_COMPILE_ATTEMPTS      LLM attempts per text, including the guard retry (default 2)
+  NW_COMPILE_VOTES         independent compiles per new text, compared by meaning (default 2; a third
+                           breaks a disagreement; 1 disables voting)
   NW_COMPILE_FAIL_BACKOFF_S  seconds before a failed text is tried again (default 20)
   NW_SEED                  seed sent to non-reasoning models (default 7)
   NW_MODEL_KIND            "reasoning" | "chat" | "auto" (default auto: guessed from the model name)
@@ -66,6 +68,7 @@ class CompileResult:
     attempts: int = 0
     problems: list[str] = field(default_factory=list)   # guard problems left on the chosen candidate
     notes: list[str] = field(default_factory=list)      # outcome corrections
+    votes: str = ""                                       # e.g. "2/2" (voting)
 
 
 class RuleCompiler:
@@ -79,6 +82,7 @@ class RuleCompiler:
         self.model = model or settings.model
         self.use_stores = use_stores
         self.attempts = max(1, _env_int("NW_COMPILE_ATTEMPTS", 2))
+        self.votes = max(1, _env_int("NW_COMPILE_VOTES", 2))
         self.fail_backoff_s = _env_float("NW_COMPILE_FAIL_BACKOFF_S", 20.0)
         self.seed = _env_int("NW_SEED", 7)
         self.model_kind = os.environ.get("NW_MODEL_KIND", "auto").strip().lower() or "auto"
@@ -285,6 +289,42 @@ class RuleCompiler:
         raise CompileError("too many parameter adaptations")
 
     async def _compile_llm(self, text: str) -> CompileResult:
+        """Voting: two independent compiles in parallel; if their meanings agree, done. Otherwise (or if one
+        failed) a third compile, and the majority meaning wins. A random mistranslation now has to happen
+        twice, the same way, to get through."""
+        if self.votes <= 1:
+            return await self._compile_llm_once(text)
+        h = text_hash(text)
+        t0 = time.monotonic()
+        first = await asyncio.gather(*(self._compile_llm_once(text) for _ in range(2)), return_exceptions=True)
+        ok = [r for r in first if isinstance(r, CompileResult)]
+        errors = [r for r in first if isinstance(r, BaseException)]
+        if len(ok) == 2 and vote_key(ok[0].compiled) == vote_key(ok[1].compiled):
+            chosen, agree, total = min(ok, key=lambda r: len(r.problems)), 2, 2
+        else:
+            log.warning("compile %s: first two votes %s; asking a third", h,
+                        "disagree" if len(ok) == 2 else f"have {len(errors)} failure(s)")
+            third = await asyncio.gather(self._compile_llm_once(text), return_exceptions=True)
+            ok += [r for r in third if isinstance(r, CompileResult)]
+            errors += [r for r in third if isinstance(r, BaseException)]
+            if not ok:
+                raise CompileError("; ".join(str(e) for e in errors) or "no vote succeeded")
+            groups: dict[str, list[CompileResult]] = {}
+            for r in ok:
+                groups.setdefault(vote_key(r.compiled), []).append(r)
+            # biggest group first; among equal sizes, the one whose best member has fewest guard problems
+            best_group = max(groups.values(), key=lambda g: (len(g), -min(len(r.problems) for r in g)))
+            chosen = min(best_group, key=lambda r: len(r.problems))
+            agree, total = len(best_group), len(ok)
+            if agree < 2:
+                log.error("compile %s: no majority among %d votes; kept the candidate with fewest guard problems",
+                          h, total)
+        ms = (time.monotonic() - t0) * 1000
+        log.info("compile %s voted %d/%d in %.0f ms", h, agree, total, ms)
+        return CompileResult(chosen.compiled, "llm", ms, chosen.attempts, chosen.problems, chosen.notes,
+                             votes=f"{agree}/{total}")
+
+    async def _compile_llm_once(self, text: str) -> CompileResult:
         h = text_hash(text)
         t0 = time.monotonic()
         best: guards.GuardResult | None = None
@@ -321,6 +361,49 @@ class RuleCompiler:
         if best.problems:
             log.error("compile %s kept a candidate with guard problems: %s", h, best.problems)
         return CompileResult(best.compiled, "llm", ms, n, best.problems, best.notes)
+
+
+def vote_key(compiled: dict) -> str:
+    """Canonical MEANING of a compiled rule, for voting. Forms that always evaluate identically get the same
+    key: a one-child all/any and its child; nested groups of the same kind (flattened); child and list order;
+    `in [x]` and `eq x`; an any-group of eq leaves on one fact and `in` with those values; not(not(x)) and x;
+    any note after "UNDEFINED:". Anything else that differs is a real disagreement."""
+    def leaf(fact: str, op: str, value: Any) -> tuple:
+        if isinstance(fact, str) and fact.startswith("UNDEFINED:"):
+            fact = "UNDEFINED:"
+        if op == "in" and isinstance(value, list) and len(value) == 1:
+            op, value = "eq", value[0]
+        if op in ("in", "not_in", "contains_any") and isinstance(value, list):
+            value = sorted({json.dumps(v, sort_keys=True) for v in value})
+        else:
+            value = json.dumps(value, sort_keys=True)
+        return ("leaf", fact, op, value)
+
+    def norm(node: Any) -> tuple:
+        if not isinstance(node, dict):
+            return ("bad", json.dumps(node, sort_keys=True, default=str))
+        for kind in ("all", "any"):
+            if kind in node:
+                kids = []
+                for child in node[kind] if isinstance(node[kind], list) else []:
+                    c = norm(child)
+                    kids.extend(c[1] if c[0] == kind else [c])        # flatten same-kind nesting
+                if len(kids) == 1:
+                    return kids[0]
+                if kind == "any" and len(kids) > 1 and all(k[0] == "leaf" and k[2] == "eq" for k in kids) \
+                        and len({k[1] for k in kids}) == 1:            # eq a OR eq b  ==  in [a, b]
+                    return ("leaf", kids[0][1], "in", sorted({k[3] for k in kids}))
+                return (kind, sorted(kids, key=lambda k: json.dumps(k)))
+        if "not" in node:
+            inner = norm(node["not"])
+            return inner[1] if inner[0] == "not" else ("not", inner)
+        return leaf(node.get("fact"), node.get("op"), node.get("value"))
+
+    then = compiled.get("then") or {}
+    decision = then.get("decision")
+    key = {"when": norm(compiled.get("when")), "decision": decision, "reason": then.get("reason"),
+           "freeze": bool(then.get("freeze")) and decision == "DECLINE", "stop": bool(compiled.get("stop"))}
+    return json.dumps(key, sort_keys=True, ensure_ascii=False)
 
 
 class RulesetHandle:

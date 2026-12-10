@@ -25,6 +25,7 @@ Every choice that the spec does not dictate. **Status:** ✅ approved by the tea
 | D18 | Sessions are evicted after 2 h without activity | 🟡 | Bounded memory over the 48 h window; nights are short | Keep forever | `NW_SESSION_TTL_S` |
 | D19 | A `SESSION_START` whose `seq` is not 1 is still accepted as the start (seq taken from the event) | 🟡 | Spec says seq 1 is always SESSION_START; we don't invent an error code for it | `INVALID_FIELD` | — |
 | D20 | The GitHub repo is owned by the team lead, who also records the video | ✅ 18:45 | — | — | — |
+| D22 | **Compiler voting**: each new rule text is compiled twice in parallel; if the two mean the same (compared after normalising equivalent forms), use it, otherwise a third compile decides by majority (`NW_COMPILE_VOTES`, default 2; 1 = off). Plus a prompt line naming which countries ARE defined (merchant, remittance source) after measuring 7/10 wrong UNDEFINED for "the merchant's country" | ✅ 20:32 (team) | A random mistranslation must now happen twice the same way; measured 57/57 and 16/16 (by meaning) with p50 ≈ 1.6–1.9 s, max ≈ 2.5 s | Single compile (one bad call is cached for the night) | `NW_COMPILE_VOTES` |
 | D21 | **Deadline guard** (organizers' 8-second rule): an event whose 7 s budget is spent before its effects are applied is dropped with no effect (no money, not in history) and answered `503 TIMEOUT`, because the grader treats a late event as never happened | ✅ 20:05 | Keeps our ledger identical to the grader's even if something is unexpectedly slow | Apply anyway (ledger diverges) | `NW_REQUEST_BUDGET_S` |
 
 ## Open questions for the organizers (if a channel exists)
@@ -39,6 +40,7 @@ Every choice that the spec does not dictate. **Status:** ✅ approved by the tea
 |---|---|
 | 18:35 | D1, D2 approved by the team. Log created |
 | 18:45 | D13 provider = OpenAI; D14 hosting = team VPS; D20 repo owner and video. Docs updated to match |
+| 20:32 | D22: compiler voting + country clarification in the prompt |
 | 20:08 | Organizers' 8-second rule reviewed: D21 deadline guard added; D7 base back to 2.0 s (events of a wave arrive within 100 ms), cap 4.0 s. Rate limits measured: 5000 RPM / 2M TPM |
 | 20:05 | D7: adaptive gap wait (extend while the night is active, 1 s quiet, 4.5 s cap) after production showed a straggler beyond 3.0 s with 3 nights |
 | 19:52 | D7: grace raised to 1500 ms after production load tests over the internet showed request intake spread > 2 s at 6 concurrent nights |

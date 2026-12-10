@@ -55,6 +55,12 @@ class FakeClient:
         return _resp(ans if isinstance(ans, str) else json.dumps(ans, ensure_ascii=False))
 
 
+@pytest.fixture(autouse=True)
+def _single_vote(monkeypatch):
+    """These tests pin the single-compile path and its exact call counts; voting is tested in test_voting.py."""
+    monkeypatch.setenv("NW_COMPILE_VOTES", "1")
+
+
 @pytest.fixture
 def cfg(tmp_path):
     return dataclasses.replace(base_settings, openai_api_key="test", model="gpt-4.1-mini", compiler_mode="llm",
