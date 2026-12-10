@@ -17,6 +17,7 @@ import argparse
 import asyncio
 import json
 import sys
+import time
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -39,6 +40,7 @@ class Result:
     diffs: list[str]
     status: int
     body: Any
+    ms: float = 0.0
 
 
 @dataclass
@@ -58,7 +60,7 @@ class Report:
         for r in self.results:
             mark = "OK " if not r.diffs else "BAD"
             if r.diffs or verbose:
-                lines.append(f"[{mark}] seq={r.seq} {r.type} -> {r.status} {r.body}")
+                lines.append(f"[{mark}] seq={r.seq} {r.type} -> {r.status} ({r.ms:.0f} ms) {r.body}")
                 lines += [f"       - {d}" for d in r.diffs]
         passed = self.checks - self.failed
         pct = 100.0 * passed / self.checks if self.checks else 100.0
@@ -93,7 +95,7 @@ def compare(exp_status: int, exp_body: dict, status: int, body: Any) -> tuple[in
     return checks, diffs
 
 
-async def _post(client: httpx.AsyncClient, delivery: dict, session_map: dict[str, str]) -> tuple[int, Any]:
+async def _post(client: httpx.AsyncClient, delivery: dict, session_map: dict[str, str]) -> tuple[int, Any, float]:
     if "raw" in delivery:
         content = delivery["raw"].encode("utf-8")
     else:
@@ -101,11 +103,13 @@ async def _post(client: httpx.AsyncClient, delivery: dict, session_map: dict[str
         if isinstance(ev.get("session_id"), str):
             ev["session_id"] = session_map.setdefault(ev["session_id"], ev["session_id"])
         content = json.dumps(ev, ensure_ascii=False).encode("utf-8")
+    t0 = time.perf_counter()
     resp = await client.post("/decide", content=content, headers={"content-type": "application/json"})
+    ms = (time.perf_counter() - t0) * 1000
     try:
-        return resp.status_code, resp.json()
+        return resp.status_code, resp.json(), ms
     except ValueError:
-        return resp.status_code, resp.text
+        return resp.status_code, resp.text, ms
 
 
 def _order_group(group: list[dict], order: list[int] | None) -> list[dict]:
@@ -133,10 +137,10 @@ async def replay(night: dict, client: httpx.AsyncClient, fresh_sessions: bool = 
 
     report = Report()
 
-    def record(d: dict, status: int, body: Any) -> None:
+    def record(d: dict, status: int, body: Any, ms: float = 0.0) -> None:
         ev = d.get("event") or {}
         checks, diffs = compare(d.get("status", 200), d.get("body") or {}, status, body)
-        report.results.append(Result(ev.get("seq"), ev.get("type", "raw"), checks, diffs, status, body))
+        report.results.append(Result(ev.get("seq"), ev.get("type", "raw"), checks, diffs, status, body, ms))
 
     i = 0
     while i < len(deliveries):
@@ -154,16 +158,16 @@ async def replay(night: dict, client: httpx.AsyncClient, fresh_sessions: bool = 
             order = waves[block].get("order") if block < len(waves) else None
             ordered = _order_group(group, order)
 
-            async def send(k: int, item: dict) -> tuple[dict, int, Any]:
+            async def send(k: int, item: dict) -> tuple[dict, int, Any, float]:
                 await asyncio.sleep(k * stagger_s)
-                status, body = await _post(client, item, session_map)
-                return item, status, body
+                status, body, ms = await _post(client, item, session_map)
+                return item, status, body, ms
 
-            for item, status, body in await asyncio.gather(*(send(k, g) for k, g in enumerate(ordered))):
-                record(item, status, body)
+            for item, status, body, ms in await asyncio.gather(*(send(k, g) for k, g in enumerate(ordered))):
+                record(item, status, body, ms)
         else:
-            status, body = await _post(client, d, session_map)
-            record(d, status, body)
+            status, body, ms = await _post(client, d, session_map)
+            record(d, status, body, ms)
             i += 1
     return report
 
