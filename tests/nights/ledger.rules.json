@@ -1,0 +1,72 @@
+{
+ "rules": [
+  {
+   "source": "ledger LG-03",
+   "text": "If the amount is 8000 Taka or more, hold it for the analysts as a social engineering scam, and keep checking the rest.",
+   "compiled": {
+    "when": {
+     "fact": "event.amount",
+     "op": "gte",
+     "value": 8000
+    },
+    "then": {
+     "decision": "HOLD",
+     "reason": "SOCIAL_ENGINEERING_SCAM",
+     "freeze": false
+    },
+    "stop": false
+   }
+  },
+  {
+   "source": "ledger LG-01",
+   "text": "If the transfer is sent by RTGS, decline it as an account takeover, freeze the account, and don't check any further rules.",
+   "compiled": {
+    "when": {
+     "fact": "event.rail",
+     "op": "eq",
+     "value": "RTGS"
+    },
+    "then": {
+     "decision": "DECLINE",
+     "reason": "ACCOUNT_TAKEOVER",
+     "freeze": true
+    },
+    "stop": true
+   }
+  },
+  {
+   "source": "ledger LG-04",
+   "text": "If what the customer could still spend from the account just before this event is less than 0 Taka, decline it with no fraud reason, and keep checking the rest.",
+   "compiled": {
+    "when": {
+     "fact": "account.balance",
+     "op": "lt",
+     "value": 0
+    },
+    "then": {
+     "decision": "DECLINE",
+     "reason": "NONE",
+     "freeze": false
+    },
+    "stop": false
+   }
+  },
+  {
+   "source": "ledger LG-02",
+   "text": "If the bank's analysts have confirmed the payee as a fraudster, decline it as mule activity and don't check any further rules.",
+   "compiled": {
+    "when": {
+     "fact": "counterparty.confirmed_fraud",
+     "op": "eq",
+     "value": true
+    },
+    "then": {
+     "decision": "DECLINE",
+     "reason": "MULE_ACTIVITY",
+     "freeze": false
+    },
+    "stop": true
+   }
+  }
+ ]
+}

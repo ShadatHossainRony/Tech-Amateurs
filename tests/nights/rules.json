@@ -1,0 +1,1227 @@
+{
+ "night": "rules",
+ "waves": [],
+ "deliveries": [
+  {
+   "event": {
+    "session_id": "NW-RULES-01",
+    "seq": 1,
+    "type": "SESSION_START",
+    "ts": "2026-12-10T22:00:00+06:00",
+    "received_at": "2026-12-10T22:00:00+06:00",
+    "config": {
+     "night_start": "2026-12-10T22:00:00+06:00",
+     "night_end": "2026-12-11T04:00:00+06:00",
+     "hold_capacity_per_hour": 2,
+     "gap_timeout_ms": 1500,
+     "accounts": [
+      {
+       "account_id": "A-201",
+       "customer_id": "C-201",
+       "balance": 1000000
+      },
+      {
+       "account_id": "A-202",
+       "customer_id": "C-202",
+       "balance": 80000
+      },
+      {
+       "account_id": "A-203",
+       "customer_id": "C-203",
+       "balance": 300000
+      },
+      {
+       "account_id": "A-204",
+       "customer_id": "C-204",
+       "balance": 60000
+      }
+     ],
+     "rules": {
+      "version": "RS-1",
+      "default": {
+       "decision": "APPROVE",
+       "reason": "NONE"
+      },
+      "rules": [
+       {
+        "id": "RX-9",
+        "priority": 20,
+        "enabled": true,
+        "text": "If the amount is 10000 Taka or more, hold it for the analysts as mule activity, and keep checking the rest."
+       },
+       {
+        "id": "B-DORM",
+        "priority": 15,
+        "enabled": false,
+        "text": "If the account has made 0 or more outgoing payments (transfers, MFS cash-outs, card payments or bill payments) in the 30 minutes before this one, decline it as a dormant reactivation and don't check any further rules."
+       },
+       {
+        "id": "RX-10",
+        "priority": 20,
+        "enabled": true,
+        "text": "If the amount as a percentage of the customer's average monthly outgoing amount is 50 or more, approve it as a social engineering scam, and keep checking the rest."
+       },
+       {
+        "id": "C-SIM",
+        "priority": 30,
+        "enabled": true,
+        "text": "If the customer's SIM was swapped 30 minutes ago or less, decline it as an account takeover and keep checking the rest."
+       },
+       {
+        "id": "A-STOP",
+        "priority": 5,
+        "enabled": true,
+        "text": "If both of these are true: whether the payment was made in the customer's usual city or district is false, and the amount is 20000 Taka or more, then decline it as an account takeover, freeze the account, and don't check any further rules."
+       }
+      ]
+     }
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-RULES-01",
+    "seq": 2,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:02:00+06:00",
+    "received_at": "2026-12-10T22:02:02+06:00",
+    "customer": {
+     "id": "C-201",
+     "segment": "SALARIED",
+     "age_band": "36-45",
+     "account_age_days": 3000,
+     "last_active_days": 0,
+     "avg_monthly_out": 50000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-201",
+    "amount": 2000,
+    "rail": "NPSB",
+    "device_id": "D-201",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-210",
+     "bank": "Dutch-Bangla Bank",
+     "name": "Hasan Ali",
+     "first_seen": "2025-01-01"
+    },
+    "memo": "lunch"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 998000,
+    "facts": {
+     "txn.geo_is_home": true,
+     "txn.amount_pct_of_monthly_avg": 4,
+     "f.mins_since_sim_swap": null
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-RULES-01",
+    "seq": 3,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:05:00+06:00",
+    "received_at": "2026-12-10T22:05:02+06:00",
+    "customer": {
+     "id": "C-201",
+     "segment": "SALARIED",
+     "age_band": "36-45",
+     "account_age_days": 3000,
+     "last_active_days": 0,
+     "avg_monthly_out": 50000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-201",
+    "amount": 30000,
+    "rail": "NPSB",
+    "device_id": "D-201",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-211",
+     "bank": "Eastern Bank",
+     "name": "Mim Fashion",
+     "first_seen": "2024-05-05"
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "SOCIAL_ENGINEERING_SCAM",
+     "MULE_ACTIVITY"
+    ],
+    "matched_rules": [
+     "RX-10",
+     "RX-9"
+    ],
+    "actions": [],
+    "balance_after": 968000,
+    "facts": {
+     "txn.geo_is_home": true,
+     "txn.amount_pct_of_monthly_avg": 60,
+     "f.mins_since_sim_swap": null
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-RULES-01",
+    "seq": 4,
+    "type": "SIM_SWAP",
+    "ts": "2026-12-10T22:10:00+06:00",
+    "received_at": "2026-12-10T22:10:02+06:00",
+    "customer": {
+     "id": "C-201",
+     "segment": "SALARIED",
+     "age_band": "36-45",
+     "account_age_days": 3000,
+     "last_active_days": 0,
+     "avg_monthly_out": 50000,
+     "home_geo": "Dhaka"
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-RULES-01",
+    "seq": 5,
+    "type": "LOGIN",
+    "ts": "2026-12-10T22:15:00+06:00",
+    "received_at": "2026-12-10T22:15:02+06:00",
+    "customer": {
+     "id": "C-204",
+     "segment": "ELDERLY",
+     "age_band": "60+",
+     "account_age_days": 7000,
+     "last_active_days": 3,
+     "avg_monthly_out": 30000,
+     "home_geo": "Barishal"
+    },
+    "device_id": "D-204",
+    "geo": "Barishal",
+    "success": false
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-RULES-01",
+    "seq": 6,
+    "type": "LOGIN",
+    "ts": "2026-12-10T22:30:00+06:00",
+    "received_at": "2026-12-10T22:30:02+06:00",
+    "customer": {
+     "id": "C-204",
+     "segment": "ELDERLY",
+     "age_band": "60+",
+     "account_age_days": 7000,
+     "last_active_days": 3,
+     "avg_monthly_out": 30000,
+     "home_geo": "Barishal"
+    },
+    "device_id": "D-204",
+    "geo": "Barishal",
+    "success": false
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-RULES-01",
+    "seq": 7,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:40:00+06:00",
+    "received_at": "2026-12-10T22:40:02+06:00",
+    "customer": {
+     "id": "C-201",
+     "segment": "SALARIED",
+     "age_band": "36-45",
+     "account_age_days": 3000,
+     "last_active_days": 0,
+     "avg_monthly_out": 50000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-201",
+    "amount": 12000,
+    "rail": "NPSB",
+    "device_id": "D-201",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-212",
+     "bank": "City Bank",
+     "name": "Rony Store",
+     "first_seen": "2023-03-03"
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "MULE_ACTIVITY",
+     "ACCOUNT_TAKEOVER"
+    ],
+    "matched_rules": [
+     "RX-9",
+     "C-SIM"
+    ],
+    "actions": [],
+    "balance_after": 968000,
+    "facts": {
+     "txn.geo_is_home": true,
+     "txn.amount_pct_of_monthly_avg": 24,
+     "f.mins_since_sim_swap": 30
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-RULES-01",
+    "seq": 8,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:41:00+06:00",
+    "received_at": "2026-12-10T22:41:02+06:00",
+    "customer": {
+     "id": "C-202",
+     "segment": "GENERAL",
+     "age_band": "46-59",
+     "account_age_days": 5000,
+     "last_active_days": 1,
+     "avg_monthly_out": 20000,
+     "home_geo": "Khulna"
+    },
+    "account_id": "A-202",
+    "amount": 25000,
+    "rail": "NPSB",
+    "device_id": "D-202",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-220",
+     "bank": "AB Bank",
+     "name": "Quick Cash",
+     "first_seen": null
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "ACCOUNT_TAKEOVER"
+    ],
+    "matched_rules": [
+     "A-STOP"
+    ],
+    "actions": [
+     {
+      "type": "FREEZE",
+      "account_id": "A-202"
+     }
+    ],
+    "balance_after": 80000,
+    "facts": {
+     "txn.geo_is_home": false,
+     "txn.amount_pct_of_monthly_avg": 125,
+     "f.mins_since_sim_swap": null
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-RULES-01",
+    "seq": 9,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:42:00+06:00",
+    "received_at": "2026-12-10T22:42:02+06:00",
+    "customer": {
+     "id": "C-202",
+     "segment": "GENERAL",
+     "age_band": "46-59",
+     "account_age_days": 5000,
+     "last_active_days": 1,
+     "avg_monthly_out": 20000,
+     "home_geo": "Khulna"
+    },
+    "account_id": "A-202",
+    "amount": 1000,
+    "agent_id": "AG-220",
+    "geo": "Khulna"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "ACCOUNT_FROZEN"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 80000,
+    "facts": {}
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-RULES-01",
+    "seq": 10,
+    "type": "BILL_PAY",
+    "ts": "2026-12-10T22:43:00+06:00",
+    "received_at": "2026-12-10T22:43:02+06:00",
+    "customer": {
+     "id": "C-202",
+     "segment": "GENERAL",
+     "age_band": "46-59",
+     "account_age_days": 5000,
+     "last_active_days": 1,
+     "avg_monthly_out": 20000,
+     "home_geo": "Khulna"
+    },
+    "account_id": "A-202",
+    "amount": 500,
+    "biller_category": "GAS"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "ACCOUNT_FROZEN"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 80000,
+    "facts": {}
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-RULES-01",
+    "seq": 11,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:44:00+06:00",
+    "received_at": "2026-12-10T22:44:02+06:00",
+    "customer": {
+     "id": "C-201",
+     "segment": "SALARIED",
+     "age_band": "36-45",
+     "account_age_days": 3000,
+     "last_active_days": 0,
+     "avg_monthly_out": 50000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-201",
+    "amount": 15000,
+    "agent_id": "AG-201",
+    "geo": "Gazipur"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "MULE_ACTIVITY"
+    ],
+    "matched_rules": [
+     "RX-9"
+    ],
+    "actions": [],
+    "balance_after": 953000,
+    "facts": {
+     "txn.geo_is_home": false,
+     "txn.amount_pct_of_monthly_avg": 30,
+     "f.mins_since_sim_swap": 34
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-RULES-01",
+    "seq": 12,
+    "type": "CARD_TXN",
+    "ts": "2026-12-10T22:45:00+06:00",
+    "received_at": "2026-12-10T22:45:02+06:00",
+    "customer": {
+     "id": "C-203",
+     "segment": "BUSINESS",
+     "age_band": "26-35",
+     "account_age_days": 1500,
+     "last_active_days": 0,
+     "avg_monthly_out": 100000,
+     "home_geo": "Sylhet"
+    },
+    "account_id": "A-203",
+    "amount": 60000,
+    "card_id": "CARD-203",
+    "merchant": {
+     "id": "M-500",
+     "category": "ELECTRONICS",
+     "country": "BD"
+    },
+    "entry_mode": "ONLINE"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "HOLD_CAPACITY_EXCEEDED"
+    ],
+    "matched_rules": [
+     "RX-10",
+     "RX-9"
+    ],
+    "actions": [],
+    "balance_after": 240000,
+    "facts": {
+     "txn.geo_is_home": null,
+     "txn.amount_pct_of_monthly_avg": 60,
+     "f.mins_since_sim_swap": null
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-RULES-01",
+    "seq": 13,
+    "type": "ANALYST_VERDICT",
+    "ts": "2026-12-10T22:46:00+06:00",
+    "received_at": "2026-12-10T22:46:02+06:00",
+    "ref_seq": 3,
+    "verdict": "FRAUD"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-RULES-01",
+    "seq": 14,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:50:00+06:00",
+    "received_at": "2026-12-10T22:50:02+06:00",
+    "customer": {
+     "id": "C-203",
+     "segment": "BUSINESS",
+     "age_band": "26-35",
+     "account_age_days": 1500,
+     "last_active_days": 0,
+     "avg_monthly_out": 100000,
+     "home_geo": "Sylhet"
+    },
+    "account_id": "A-203",
+    "amount": 10000,
+    "rail": "NPSB",
+    "device_id": "D-203",
+    "geo": "Sylhet",
+    "counterparty": {
+     "account_id": "X-230",
+     "bank": "Pubali Bank",
+     "name": "Sylhet Tea House",
+     "first_seen": "2026-11-30"
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "HOLD_CAPACITY_EXCEEDED"
+    ],
+    "matched_rules": [
+     "RX-9"
+    ],
+    "actions": [],
+    "balance_after": 230000,
+    "facts": {
+     "txn.geo_is_home": true,
+     "txn.amount_pct_of_monthly_avg": 10,
+     "f.mins_since_sim_swap": null
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-RULES-01",
+    "seq": 15,
+    "type": "RULES_UPDATE",
+    "ts": "2026-12-10T22:55:00+06:00",
+    "received_at": "2026-12-10T22:55:00+06:00",
+    "rules": {
+     "version": "RS-2",
+     "default": {
+      "decision": "HOLD",
+      "reason": "NONE"
+     },
+     "rules": [
+      {
+       "id": "RX-9",
+       "priority": 30,
+       "enabled": true,
+       "text": "If the amount is 10000 Taka or more, hold it for the analysts as mule activity, and keep checking the rest."
+      },
+      {
+       "id": "N-HOUR",
+       "priority": 60,
+       "enabled": true,
+       "text": "If the hour a clock in Dhaka showed when it happened is one of 3, 4, decline it with no fraud reason and keep checking the rest."
+      },
+      {
+       "id": "N-OLD",
+       "priority": 1,
+       "enabled": false,
+       "text": "If the customer has made 0 or more MFS cash-outs in the 60 minutes before this one, decline it as mule activity, freeze the account, and don't check any further rules."
+      },
+      {
+       "id": "N-SMALL",
+       "priority": 20,
+       "enabled": true,
+       "text": "If the amount is 1000 Taka or less, approve it with no fraud reason, and don't check any further rules."
+      },
+      {
+       "id": "N-RISK",
+       "priority": 40,
+       "enabled": true,
+       "text": "If both of these are true: the amount is 50000 Taka or more, and it is not the case that the customer's risk score is more than 80, then hold it for the analysts as a dormant reactivation, and keep checking the rest."
+      },
+      {
+       "id": "N-FAIL",
+       "priority": 10,
+       "enabled": true,
+       "text": "If the customer has failed to log in 2 or more times in the 60 minutes before this event, decline it as an account takeover and don't check any further rules."
+      },
+      {
+       "id": "N-NONE",
+       "priority": 5,
+       "enabled": true,
+       "text": "If the transfer is sent by BEFTN, approve it with no fraud reason, and keep checking the rest."
+      }
+     ]
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-RULES-01",
+    "seq": 16,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T23:05:00+06:00",
+    "received_at": "2026-12-10T23:05:02+06:00",
+    "customer": {
+     "id": "C-204",
+     "segment": "ELDERLY",
+     "age_band": "60+",
+     "account_age_days": 7000,
+     "last_active_days": 3,
+     "avg_monthly_out": 30000,
+     "home_geo": "Barishal"
+    },
+    "account_id": "A-204",
+    "amount": 3000,
+    "rail": "NPSB",
+    "device_id": "D-204",
+    "geo": "Barishal",
+    "counterparty": {
+     "account_id": "X-240",
+     "bank": "Sonali Bank",
+     "name": "Grandson Rahat",
+     "first_seen": "2025-08-08"
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "ACCOUNT_TAKEOVER"
+    ],
+    "matched_rules": [
+     "N-FAIL"
+    ],
+    "actions": [],
+    "balance_after": 60000,
+    "facts": {
+     "f.failed_logins_60m": 2,
+     "txn.hour": 23
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-RULES-01",
+    "seq": 17,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T23:10:00+06:00",
+    "received_at": "2026-12-10T23:10:02+06:00",
+    "customer": {
+     "id": "C-201",
+     "segment": "SALARIED",
+     "age_band": "36-45",
+     "account_age_days": 3000,
+     "last_active_days": 0,
+     "avg_monthly_out": 50000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-201",
+    "amount": 5000,
+    "rail": "RTGS",
+    "device_id": "D-201",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-213",
+     "bank": "Standard Chartered",
+     "name": "Rahman Motors",
+     "first_seen": "2022-02-02"
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 978000,
+    "facts": {
+     "f.failed_logins_60m": 0,
+     "txn.hour": 23
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-RULES-01",
+    "seq": 18,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T23:12:00+06:00",
+    "received_at": "2026-12-10T23:12:02+06:00",
+    "customer": {
+     "id": "C-201",
+     "segment": "SALARIED",
+     "age_band": "36-45",
+     "account_age_days": 3000,
+     "last_active_days": 0,
+     "avg_monthly_out": 50000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-201",
+    "amount": 15000,
+    "rail": "BEFTN",
+    "device_id": "D-201",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-214",
+     "bank": "Islami Bank",
+     "name": "Karim Builders",
+     "first_seen": "2021-01-01"
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "MULE_ACTIVITY"
+    ],
+    "matched_rules": [
+     "N-NONE",
+     "RX-9"
+    ],
+    "actions": [],
+    "balance_after": 963000,
+    "facts": {
+     "f.failed_logins_60m": 0,
+     "txn.hour": 23
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-RULES-01",
+    "seq": 19,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T23:14:00+06:00",
+    "received_at": "2026-12-10T23:14:02+06:00",
+    "customer": {
+     "id": "C-201",
+     "segment": "SALARIED",
+     "age_band": "36-45",
+     "account_age_days": 3000,
+     "last_active_days": 0,
+     "avg_monthly_out": 50000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-201",
+    "amount": 4000,
+    "rail": "BEFTN",
+    "device_id": "D-201",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-215",
+     "bank": "BRAC Bank",
+     "name": "Ayesha Tutor",
+     "first_seen": "2020-10-10"
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [
+     "N-NONE"
+    ],
+    "actions": [],
+    "balance_after": 959000,
+    "facts": {
+     "f.failed_logins_60m": 0,
+     "txn.hour": 23
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-RULES-01",
+    "seq": 20,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T23:20:00+06:00",
+    "received_at": "2026-12-10T23:20:02+06:00",
+    "customer": {
+     "id": "C-203",
+     "segment": "BUSINESS",
+     "age_band": "26-35",
+     "account_age_days": 1500,
+     "last_active_days": 0,
+     "avg_monthly_out": 100000,
+     "home_geo": "Sylhet"
+    },
+    "account_id": "A-203",
+    "amount": 70000,
+    "rail": "NPSB",
+    "device_id": "D-203",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-231",
+     "bank": "NRB Bank",
+     "name": "Gold House",
+     "first_seen": null
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "HOLD_CAPACITY_EXCEEDED"
+    ],
+    "matched_rules": [
+     "RX-9",
+     "N-RISK"
+    ],
+    "actions": [],
+    "balance_after": 160000,
+    "facts": {
+     "f.failed_logins_60m": 0,
+     "txn.hour": 23
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-RULES-01",
+    "seq": 21,
+    "type": "BILL_PAY",
+    "ts": "2026-12-10T23:25:00+06:00",
+    "received_at": "2026-12-10T23:25:02+06:00",
+    "customer": {
+     "id": "C-203",
+     "segment": "BUSINESS",
+     "age_band": "26-35",
+     "account_age_days": 1500,
+     "last_active_days": 0,
+     "avg_monthly_out": 100000,
+     "home_geo": "Sylhet"
+    },
+    "account_id": "A-203",
+    "amount": 800,
+    "biller_category": "WATER"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [
+     "N-SMALL"
+    ],
+    "actions": [],
+    "balance_after": 159200,
+    "facts": {
+     "f.failed_logins_60m": 0,
+     "txn.hour": 23
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-RULES-01",
+    "seq": 22,
+    "type": "BILL_PAY",
+    "ts": "2026-12-10T23:30:00+06:00",
+    "received_at": "2026-12-10T23:30:02+06:00",
+    "customer": {
+     "id": "C-204",
+     "segment": "ELDERLY",
+     "age_band": "60+",
+     "account_age_days": 7000,
+     "last_active_days": 3,
+     "avg_monthly_out": 30000,
+     "home_geo": "Barishal"
+    },
+    "account_id": "A-204",
+    "amount": 500,
+    "biller_category": "ELECTRICITY"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [
+     "N-SMALL"
+    ],
+    "actions": [],
+    "balance_after": 59500,
+    "facts": {
+     "f.failed_logins_60m": 1,
+     "txn.hour": 23
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-RULES-01",
+    "seq": 23,
+    "type": "CARD_TXN",
+    "ts": "2026-12-10T23:59:59+06:00",
+    "received_at": "2026-12-11T00:00:01+06:00",
+    "customer": {
+     "id": "C-203",
+     "segment": "BUSINESS",
+     "age_band": "26-35",
+     "account_age_days": 1500,
+     "last_active_days": 0,
+     "avg_monthly_out": 100000,
+     "home_geo": "Sylhet"
+    },
+    "account_id": "A-203",
+    "amount": 2000,
+    "card_id": "CARD-203",
+    "merchant": {
+     "id": "M-501",
+     "category": "GROCERY",
+     "country": "BD"
+    },
+    "entry_mode": "POS"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "HOLD_CAPACITY_EXCEEDED"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 157200,
+    "facts": {
+     "f.failed_logins_60m": 0,
+     "txn.hour": 23
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-RULES-01",
+    "seq": 24,
+    "type": "TRANSFER",
+    "ts": "2026-12-11T00:00:00+06:00",
+    "received_at": "2026-12-11T00:00:02+06:00",
+    "customer": {
+     "id": "C-203",
+     "segment": "BUSINESS",
+     "age_band": "26-35",
+     "account_age_days": 1500,
+     "last_active_days": 0,
+     "avg_monthly_out": 100000,
+     "home_geo": "Sylhet"
+    },
+    "account_id": "A-203",
+    "amount": 20000,
+    "rail": "NPSB",
+    "device_id": "D-203",
+    "geo": "Sylhet",
+    "counterparty": {
+     "account_id": "X-232",
+     "bank": "Mercantile Bank",
+     "name": "Rangs Ltd",
+     "first_seen": "2026-06-15"
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "MULE_ACTIVITY"
+    ],
+    "matched_rules": [
+     "RX-9"
+    ],
+    "actions": [],
+    "balance_after": 137200,
+    "facts": {
+     "f.failed_logins_60m": 0,
+     "txn.hour": 0
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-RULES-01",
+    "seq": 25,
+    "type": "TRANSFER",
+    "ts": "2026-12-11T00:01:00+06:00",
+    "received_at": "2026-12-11T00:01:02+06:00",
+    "customer": {
+     "id": "C-201",
+     "segment": "SALARIED",
+     "age_band": "36-45",
+     "account_age_days": 3000,
+     "last_active_days": 0,
+     "avg_monthly_out": 50000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-201",
+    "amount": 3000,
+    "rail": "NPSB",
+    "device_id": "D-201",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-216",
+     "bank": "Trust Bank",
+     "name": "Mobile Point",
+     "first_seen": "2019-09-09"
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 956000,
+    "facts": {
+     "f.failed_logins_60m": 0,
+     "txn.hour": 0
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-RULES-01",
+    "seq": 3,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:05:00+06:00",
+    "received_at": "2026-12-10T22:05:02+06:00",
+    "customer": {
+     "id": "C-201",
+     "segment": "SALARIED",
+     "age_band": "36-45",
+     "account_age_days": 3000,
+     "last_active_days": 0,
+     "avg_monthly_out": 50000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-201",
+    "amount": 30000,
+    "rail": "NPSB",
+    "device_id": "D-201",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-211",
+     "bank": "Eastern Bank",
+     "name": "Mim Fashion",
+     "first_seen": "2024-05-05"
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "SOCIAL_ENGINEERING_SCAM",
+     "MULE_ACTIVITY"
+    ],
+    "matched_rules": [
+     "RX-10",
+     "RX-9"
+    ],
+    "actions": [],
+    "balance_after": 968000,
+    "facts": {
+     "txn.geo_is_home": true,
+     "txn.amount_pct_of_monthly_avg": 60,
+     "f.mins_since_sim_swap": null
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-RULES-01",
+    "seq": 8,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:41:00+06:00",
+    "received_at": "2026-12-10T22:41:02+06:00",
+    "customer": {
+     "id": "C-202",
+     "segment": "GENERAL",
+     "age_band": "46-59",
+     "account_age_days": 5000,
+     "last_active_days": 1,
+     "avg_monthly_out": 20000,
+     "home_geo": "Khulna"
+    },
+    "account_id": "A-202",
+    "amount": 25000,
+    "rail": "NPSB",
+    "device_id": "D-202",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-220",
+     "bank": "AB Bank",
+     "name": "Quick Cash",
+     "first_seen": null
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "ACCOUNT_TAKEOVER"
+    ],
+    "matched_rules": [
+     "A-STOP"
+    ],
+    "actions": [
+     {
+      "type": "FREEZE",
+      "account_id": "A-202"
+     }
+    ],
+    "balance_after": 80000,
+    "facts": {
+     "txn.geo_is_home": false,
+     "txn.amount_pct_of_monthly_avg": 125,
+     "f.mins_since_sim_swap": null
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-RULES-01",
+    "seq": 26,
+    "type": "SESSION_END",
+    "ts": "2026-12-11T00:05:00+06:00",
+    "received_at": "2026-12-11T00:05:02+06:00"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  }
+ ]
+}

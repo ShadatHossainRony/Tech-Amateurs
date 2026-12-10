@@ -86,6 +86,10 @@ def compare(exp_status: int, exp_body: dict, status: int, body: Any) -> tuple[in
             if _canon(body.get(name)) != _canon(exp_body[name]):
                 diffs.append(f"{name}: {body.get(name)!r} != expected {exp_body[name]!r}")
     got_facts = body.get("facts") or {}
+    if "facts" in exp_body:                     # strict: no extra facts (event.*, disabled rules, unread)
+        for name in got_facts:
+            if name not in exp_body["facts"]:
+                diffs.append(f"facts[{name}] is not expected (extra key)")
     for name, value in (exp_body.get("facts") or {}).items():
         checks += 1
         if name not in got_facts:

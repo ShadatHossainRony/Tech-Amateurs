@@ -1,0 +1,1169 @@
+{
+ "night": "ledger",
+ "waves": [],
+ "deliveries": [
+  {
+   "event": {
+    "session_id": "NW-LEDGER-01",
+    "seq": 1,
+    "type": "SESSION_START",
+    "ts": "2026-12-10T22:00:00+06:00",
+    "received_at": "2026-12-10T22:00:00+06:00",
+    "config": {
+     "night_start": "2026-12-10T22:00:00+06:00",
+     "night_end": "2026-12-11T04:00:00+06:00",
+     "hold_capacity_per_hour": 10,
+     "gap_timeout_ms": 1500,
+     "accounts": [
+      {
+       "account_id": "A-101",
+       "customer_id": "C-101",
+       "balance": 100000
+      },
+      {
+       "account_id": "A-102",
+       "customer_id": "C-102",
+       "balance": 20000
+      },
+      {
+       "account_id": "A-103",
+       "customer_id": "C-103",
+       "balance": 9000
+      }
+     ],
+     "rules": {
+      "version": "L-1",
+      "default": {
+       "decision": "APPROVE",
+       "reason": "NONE"
+      },
+      "rules": [
+       {
+        "id": "LG-03",
+        "priority": 30,
+        "enabled": true,
+        "text": "If the amount is 8000 Taka or more, hold it for the analysts as a social engineering scam, and keep checking the rest."
+       },
+       {
+        "id": "LG-01",
+        "priority": 10,
+        "enabled": true,
+        "text": "If the transfer is sent by RTGS, decline it as an account takeover, freeze the account, and don't check any further rules."
+       },
+       {
+        "id": "LG-04",
+        "priority": 40,
+        "enabled": true,
+        "text": "If what the customer could still spend from the account just before this event is less than 0 Taka, decline it with no fraud reason, and keep checking the rest."
+       },
+       {
+        "id": "LG-02",
+        "priority": 20,
+        "enabled": true,
+        "text": "If the bank's analysts have confirmed the payee as a fraudster, decline it as mule activity and don't check any further rules."
+       }
+      ]
+     }
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-LEDGER-01",
+    "seq": 2,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:05:00+06:00",
+    "received_at": "2026-12-10T22:05:02+06:00",
+    "customer": {
+     "id": "C-101",
+     "segment": "SALARIED",
+     "age_band": "36-45",
+     "account_age_days": 2000,
+     "last_active_days": 1,
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-101",
+    "amount": 30000,
+    "rail": "NPSB",
+    "device_id": "D-101",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-500",
+     "bank": "Padma Bank",
+     "name": "Karim Enterprise",
+     "first_seen": null
+    },
+    "memo": "supplier advance"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "SOCIAL_ENGINEERING_SCAM"
+    ],
+    "matched_rules": [
+     "LG-03"
+    ],
+    "actions": [],
+    "balance_after": 70000,
+    "facts": {
+     "account.balance": 100000,
+     "counterparty.confirmed_fraud": false
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-LEDGER-01",
+    "seq": 3,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:10:00+06:00",
+    "received_at": "2026-12-10T22:10:02+06:00",
+    "customer": {
+     "id": "C-101",
+     "segment": "SALARIED",
+     "age_band": "36-45",
+     "account_age_days": 2000,
+     "last_active_days": 1,
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-101",
+    "amount": 20000,
+    "rail": "NPSB",
+    "device_id": "D-101",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-600",
+     "bank": "Prime Bank",
+     "name": "Rafiq Hossain",
+     "first_seen": "2026-01-15"
+    },
+    "memo": "rent"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "SOCIAL_ENGINEERING_SCAM"
+    ],
+    "matched_rules": [
+     "LG-03"
+    ],
+    "actions": [],
+    "balance_after": 50000,
+    "facts": {
+     "account.balance": 70000,
+     "counterparty.confirmed_fraud": false
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-LEDGER-01",
+    "seq": 4,
+    "type": "ANALYST_VERDICT",
+    "ts": "2026-12-10T22:12:00+06:00",
+    "received_at": "2026-12-10T22:12:02+06:00",
+    "ref_seq": 2,
+    "verdict": "FRAUD"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-LEDGER-01",
+    "seq": 5,
+    "type": "ANALYST_VERDICT",
+    "ts": "2026-12-10T22:13:00+06:00",
+    "received_at": "2026-12-10T22:13:02+06:00",
+    "ref_seq": 3,
+    "verdict": "LEGIT"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-LEDGER-01",
+    "seq": 6,
+    "type": "ANALYST_VERDICT",
+    "ts": "2026-12-10T22:14:00+06:00",
+    "received_at": "2026-12-10T22:14:02+06:00",
+    "ref_seq": 2,
+    "verdict": "FRAUD"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-LEDGER-01",
+    "seq": 7,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:16:00+06:00",
+    "received_at": "2026-12-10T22:16:02+06:00",
+    "customer": {
+     "id": "C-101",
+     "segment": "SALARIED",
+     "age_band": "36-45",
+     "account_age_days": 2000,
+     "last_active_days": 1,
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-101",
+    "amount": 1000,
+    "rail": "NPSB",
+    "device_id": "D-101",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-500",
+     "bank": "Padma Bank",
+     "name": "Karim Enterprise",
+     "first_seen": null
+    },
+    "memo": "baki taka"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "MULE_ACTIVITY"
+    ],
+    "matched_rules": [
+     "LG-02"
+    ],
+    "actions": [],
+    "balance_after": 80000,
+    "facts": {
+     "account.balance": 80000,
+     "counterparty.confirmed_fraud": true
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-LEDGER-01",
+    "seq": 8,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:20:00+06:00",
+    "received_at": "2026-12-10T22:20:02+06:00",
+    "customer": {
+     "id": "C-101",
+     "segment": "SALARIED",
+     "age_band": "36-45",
+     "account_age_days": 2000,
+     "last_active_days": 1,
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-101",
+    "amount": 2000,
+    "rail": "NPSB",
+    "device_id": "D-101",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-700",
+     "bank": "BRAC Bank",
+     "name": "Selina Akter",
+     "first_seen": "2025-06-01"
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 78000,
+    "facts": {
+     "account.balance": 80000,
+     "counterparty.confirmed_fraud": false
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-LEDGER-01",
+    "seq": 9,
+    "type": "ANALYST_VERDICT",
+    "ts": "2026-12-10T22:21:00+06:00",
+    "received_at": "2026-12-10T22:21:02+06:00",
+    "ref_seq": 8,
+    "verdict": "LEGIT"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-LEDGER-01",
+    "seq": 10,
+    "type": "LOGIN",
+    "ts": "2026-12-10T22:22:00+06:00",
+    "received_at": "2026-12-10T22:22:02+06:00",
+    "customer": {
+     "id": "C-101",
+     "segment": "SALARIED",
+     "age_band": "36-45",
+     "account_age_days": 2000,
+     "last_active_days": 1,
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka"
+    },
+    "device_id": "D-101",
+    "geo": "Dhaka",
+    "success": true
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-LEDGER-01",
+    "seq": 11,
+    "type": "ANALYST_VERDICT",
+    "ts": "2026-12-10T22:23:00+06:00",
+    "received_at": "2026-12-10T22:23:02+06:00",
+    "ref_seq": 10,
+    "verdict": "FRAUD"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-LEDGER-01",
+    "seq": 12,
+    "type": "ANALYST_VERDICT",
+    "ts": "2026-12-10T22:24:00+06:00",
+    "received_at": "2026-12-10T22:24:02+06:00",
+    "ref_seq": 7,
+    "verdict": "LEGIT"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-LEDGER-01",
+    "seq": 13,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:30:00+06:00",
+    "received_at": "2026-12-10T22:30:02+06:00",
+    "customer": {
+     "id": "C-101",
+     "segment": "SALARIED",
+     "age_band": "36-45",
+     "account_age_days": 2000,
+     "last_active_days": 1,
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-101",
+    "amount": 5000,
+    "rail": "INTERNAL",
+    "device_id": "D-101",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "A-102",
+     "bank": "Byte City Bank",
+     "name": "Nusrat Jahan",
+     "first_seen": "2025-03-10"
+    },
+    "memo": "family"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 73000,
+    "facts": {
+     "account.balance": 78000,
+     "counterparty.confirmed_fraud": false
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-LEDGER-01",
+    "seq": 14,
+    "type": "BILL_PAY",
+    "ts": "2026-12-10T22:31:00+06:00",
+    "received_at": "2026-12-10T22:31:02+06:00",
+    "customer": {
+     "id": "C-102",
+     "segment": "BUSINESS",
+     "age_band": "26-35",
+     "account_age_days": 900,
+     "last_active_days": 2,
+     "avg_monthly_out": 60000,
+     "home_geo": "Chattogram"
+    },
+    "account_id": "A-102",
+    "amount": 1000,
+    "biller_category": "ELECTRICITY"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 24000,
+    "facts": {
+     "account.balance": 25000,
+     "counterparty.confirmed_fraud": null
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-LEDGER-01",
+    "seq": 15,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:35:00+06:00",
+    "received_at": "2026-12-10T22:35:02+06:00",
+    "customer": {
+     "id": "C-101",
+     "segment": "SALARIED",
+     "age_band": "36-45",
+     "account_age_days": 2000,
+     "last_active_days": 1,
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-101",
+    "amount": 9000,
+    "rail": "INTERNAL",
+    "device_id": "D-101",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "A-102",
+     "bank": "Byte City Bank",
+     "name": "Nusrat Jahan",
+     "first_seen": "2025-03-10"
+    },
+    "memo": null
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "SOCIAL_ENGINEERING_SCAM"
+    ],
+    "matched_rules": [
+     "LG-03"
+    ],
+    "actions": [],
+    "balance_after": 64000,
+    "facts": {
+     "account.balance": 73000,
+     "counterparty.confirmed_fraud": false
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-LEDGER-01",
+    "seq": 16,
+    "type": "BILL_PAY",
+    "ts": "2026-12-10T22:36:00+06:00",
+    "received_at": "2026-12-10T22:36:02+06:00",
+    "customer": {
+     "id": "C-102",
+     "segment": "BUSINESS",
+     "age_band": "26-35",
+     "account_age_days": 900,
+     "last_active_days": 2,
+     "avg_monthly_out": 60000,
+     "home_geo": "Chattogram"
+    },
+    "account_id": "A-102",
+    "amount": 500,
+    "biller_category": "GAS"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 23500,
+    "facts": {
+     "account.balance": 24000,
+     "counterparty.confirmed_fraud": null
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-LEDGER-01",
+    "seq": 17,
+    "type": "ANALYST_VERDICT",
+    "ts": "2026-12-10T22:40:00+06:00",
+    "received_at": "2026-12-10T22:40:02+06:00",
+    "ref_seq": 15,
+    "verdict": "LEGIT"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-LEDGER-01",
+    "seq": 18,
+    "type": "ANALYST_VERDICT",
+    "ts": "2026-12-10T22:41:00+06:00",
+    "received_at": "2026-12-10T22:41:02+06:00",
+    "ref_seq": 15,
+    "verdict": "LEGIT"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-LEDGER-01",
+    "seq": 19,
+    "type": "BILL_PAY",
+    "ts": "2026-12-10T22:42:00+06:00",
+    "received_at": "2026-12-10T22:42:02+06:00",
+    "customer": {
+     "id": "C-102",
+     "segment": "BUSINESS",
+     "age_band": "26-35",
+     "account_age_days": 900,
+     "last_active_days": 2,
+     "avg_monthly_out": 60000,
+     "home_geo": "Chattogram"
+    },
+    "account_id": "A-102",
+    "amount": 2500,
+    "biller_category": "INTERNET"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 30000,
+    "facts": {
+     "account.balance": 32500,
+     "counterparty.confirmed_fraud": null
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-LEDGER-01",
+    "seq": 20,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:45:00+06:00",
+    "received_at": "2026-12-10T22:45:02+06:00",
+    "customer": {
+     "id": "C-102",
+     "segment": "BUSINESS",
+     "age_band": "26-35",
+     "account_age_days": 900,
+     "last_active_days": 2,
+     "avg_monthly_out": 60000,
+     "home_geo": "Chattogram"
+    },
+    "account_id": "A-102",
+    "amount": 25000,
+    "rail": "NPSB",
+    "device_id": "D-102",
+    "geo": "Chattogram",
+    "counterparty": {
+     "account_id": "X-800",
+     "bank": "Jamuna Bank",
+     "name": "Shakil Trading",
+     "first_seen": "2024-11-20"
+    },
+    "memo": "import lc"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "SOCIAL_ENGINEERING_SCAM"
+    ],
+    "matched_rules": [
+     "LG-03"
+    ],
+    "actions": [],
+    "balance_after": 5000,
+    "facts": {
+     "account.balance": 30000,
+     "counterparty.confirmed_fraud": false
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-LEDGER-01",
+    "seq": 21,
+    "type": "BILL_PAY",
+    "ts": "2026-12-10T22:46:00+06:00",
+    "received_at": "2026-12-10T22:46:02+06:00",
+    "customer": {
+     "id": "C-102",
+     "segment": "BUSINESS",
+     "age_band": "26-35",
+     "account_age_days": 900,
+     "last_active_days": 2,
+     "avg_monthly_out": 60000,
+     "home_geo": "Chattogram"
+    },
+    "account_id": "A-102",
+    "amount": 6000,
+    "biller_category": "WATER"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "INSUFFICIENT_FUNDS"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 5000,
+    "facts": {}
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-LEDGER-01",
+    "seq": 22,
+    "type": "BILL_PAY",
+    "ts": "2026-12-10T22:47:00+06:00",
+    "received_at": "2026-12-10T22:47:02+06:00",
+    "customer": {
+     "id": "C-102",
+     "segment": "BUSINESS",
+     "age_band": "26-35",
+     "account_age_days": 900,
+     "last_active_days": 2,
+     "avg_monthly_out": 60000,
+     "home_geo": "Chattogram"
+    },
+    "account_id": "A-102",
+    "amount": 5000,
+    "biller_category": "WATER"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 0,
+    "facts": {
+     "account.balance": 5000,
+     "counterparty.confirmed_fraud": null
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-LEDGER-01",
+    "seq": 23,
+    "type": "SALARY_CREDIT",
+    "ts": "2026-12-10T22:50:00+06:00",
+    "received_at": "2026-12-10T22:50:02+06:00",
+    "customer": {
+     "id": "C-102",
+     "segment": "BUSINESS",
+     "age_band": "26-35",
+     "account_age_days": 900,
+     "last_active_days": 2,
+     "avg_monthly_out": 60000,
+     "home_geo": "Chattogram"
+    },
+    "account_id": "A-102",
+    "amount": 40000,
+    "source": "Acme Garments Ltd"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 40000,
+    "facts": {}
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-LEDGER-01",
+    "seq": 24,
+    "type": "REMITTANCE_IN",
+    "ts": "2026-12-10T22:51:00+06:00",
+    "received_at": "2026-12-10T22:51:02+06:00",
+    "customer": {
+     "id": "C-101",
+     "segment": "SALARIED",
+     "age_band": "36-45",
+     "account_age_days": 2000,
+     "last_active_days": 1,
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-101",
+    "amount": 15000,
+    "source_country": "MY"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 79000,
+    "facts": {}
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-LEDGER-01",
+    "seq": 25,
+    "type": "ANALYST_VERDICT",
+    "ts": "2026-12-10T22:52:00+06:00",
+    "received_at": "2026-12-10T22:52:02+06:00",
+    "ref_seq": 20,
+    "verdict": "FRAUD"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-LEDGER-01",
+    "seq": 26,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:55:00+06:00",
+    "received_at": "2026-12-10T22:55:02+06:00",
+    "customer": {
+     "id": "C-103",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "account_age_days": 300,
+     "last_active_days": 5,
+     "avg_monthly_out": 5000,
+     "home_geo": "Rajshahi"
+    },
+    "account_id": "A-103",
+    "amount": 3000,
+    "rail": "RTGS",
+    "device_id": "D-103",
+    "geo": "Rajshahi",
+    "counterparty": {
+     "account_id": "X-900",
+     "bank": "Mutual Trust Bank",
+     "name": "Unknown Shop",
+     "first_seen": null
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "ACCOUNT_TAKEOVER"
+    ],
+    "matched_rules": [
+     "LG-01"
+    ],
+    "actions": [
+     {
+      "type": "FREEZE",
+      "account_id": "A-103"
+     }
+    ],
+    "balance_after": 9000,
+    "facts": {
+     "account.balance": 9000,
+     "counterparty.confirmed_fraud": false
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-LEDGER-01",
+    "seq": 27,
+    "type": "REMITTANCE_IN",
+    "ts": "2026-12-10T22:56:00+06:00",
+    "received_at": "2026-12-10T22:56:02+06:00",
+    "customer": {
+     "id": "C-103",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "account_age_days": 300,
+     "last_active_days": 5,
+     "avg_monthly_out": 5000,
+     "home_geo": "Rajshahi"
+    },
+    "account_id": "A-103",
+    "amount": 7000,
+    "source_country": "AE"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 16000,
+    "facts": {}
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-LEDGER-01",
+    "seq": 28,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:58:00+06:00",
+    "received_at": "2026-12-10T22:58:02+06:00",
+    "customer": {
+     "id": "C-103",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "account_age_days": 300,
+     "last_active_days": 5,
+     "avg_monthly_out": 5000,
+     "home_geo": "Rajshahi"
+    },
+    "account_id": "A-103",
+    "amount": 500,
+    "agent_id": "AG-31",
+    "geo": "Rajshahi"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "ACCOUNT_FROZEN"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 16000,
+    "facts": {}
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-LEDGER-01",
+    "seq": 29,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:59:00+06:00",
+    "received_at": "2026-12-10T22:59:02+06:00",
+    "customer": {
+     "id": "C-103",
+     "segment": "STUDENT",
+     "age_band": "18-25",
+     "account_age_days": 300,
+     "last_active_days": 5,
+     "avg_monthly_out": 5000,
+     "home_geo": "Rajshahi"
+    },
+    "account_id": "A-103",
+    "amount": 100000,
+    "rail": "NPSB",
+    "device_id": "D-103",
+    "geo": "Rajshahi",
+    "counterparty": {
+     "account_id": "X-901",
+     "bank": "One Bank",
+     "name": "Fast Courier",
+     "first_seen": null
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "ACCOUNT_FROZEN"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 16000,
+    "facts": {}
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-LEDGER-01",
+    "seq": 30,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T23:00:00+06:00",
+    "received_at": "2026-12-10T23:00:02+06:00",
+    "customer": {
+     "id": "C-101",
+     "segment": "SALARIED",
+     "age_band": "36-45",
+     "account_age_days": 2000,
+     "last_active_days": 1,
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-101",
+    "amount": 500000,
+    "rail": "RTGS",
+    "device_id": "D-101",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-902",
+     "bank": "Southeast Bank",
+     "name": "Gold Dealer",
+     "first_seen": "2026-02-02"
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "INSUFFICIENT_FUNDS"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 79000,
+    "facts": {}
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-LEDGER-01",
+    "seq": 31,
+    "type": "BILL_PAY",
+    "ts": "2026-12-10T23:01:00+06:00",
+    "received_at": "2026-12-10T23:01:02+06:00",
+    "customer": {
+     "id": "C-101",
+     "segment": "SALARIED",
+     "age_band": "36-45",
+     "account_age_days": 2000,
+     "last_active_days": 1,
+     "avg_monthly_out": 40000,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-101",
+    "amount": 1000,
+    "biller_category": "ELECTRICITY"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 78000,
+    "facts": {
+     "account.balance": 79000,
+     "counterparty.confirmed_fraud": null
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-LEDGER-01",
+    "seq": 32,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T23:02:00+06:00",
+    "received_at": "2026-12-10T23:02:02+06:00",
+    "customer": {
+     "id": "C-102",
+     "segment": "BUSINESS",
+     "age_band": "26-35",
+     "account_age_days": 900,
+     "last_active_days": 2,
+     "avg_monthly_out": 60000,
+     "home_geo": "Chattogram"
+    },
+    "account_id": "A-102",
+    "amount": 100,
+    "rail": "NPSB",
+    "device_id": "D-102",
+    "geo": "Chattogram",
+    "counterparty": {
+     "account_id": "X-800",
+     "bank": "Jamuna Bank",
+     "name": "Shakil Trading",
+     "first_seen": "2024-11-20"
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "MULE_ACTIVITY"
+    ],
+    "matched_rules": [
+     "LG-02"
+    ],
+    "actions": [],
+    "balance_after": 65000,
+    "facts": {
+     "account.balance": 65000,
+     "counterparty.confirmed_fraud": true
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-LEDGER-01",
+    "seq": 33,
+    "type": "SESSION_END",
+    "ts": "2026-12-10T23:05:00+06:00",
+    "received_at": "2026-12-10T23:05:02+06:00"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  }
+ ]
+}

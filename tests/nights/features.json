@@ -1,0 +1,2212 @@
+{
+ "night": "features",
+ "waves": [],
+ "deliveries": [
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 1,
+    "type": "SESSION_START",
+    "ts": "2026-12-10T21:00:00+06:00",
+    "received_at": "2026-12-10T21:00:00+06:00",
+    "config": {
+     "night_start": "2026-12-10T21:00:00+06:00",
+     "night_end": "2026-12-11T03:00:00+06:00",
+     "hold_capacity_per_hour": 10,
+     "gap_timeout_ms": 1500,
+     "accounts": [
+      {
+       "account_id": "A-301",
+       "customer_id": "C-301",
+       "balance": 500000
+      },
+      {
+       "account_id": "A-302",
+       "customer_id": "C-302",
+       "balance": 300000
+      },
+      {
+       "account_id": "A-303",
+       "customer_id": "C-303",
+       "balance": 200000
+      },
+      {
+       "account_id": "A-304",
+       "customer_id": "C-304",
+       "balance": 100000
+      }
+     ],
+     "rules": {
+      "version": "F-1",
+      "default": {
+       "decision": "APPROVE",
+       "reason": "NONE"
+      },
+      "rules": [
+       {
+        "id": "FR-BASE",
+        "priority": 40,
+        "enabled": true,
+        "text": "If all of these are true: what the customer could still spend from the account just before this event is 0 or more, the hour a clock in Dhaka showed when it happened is 0 or more, whether it was made in the customer's usual city or district is true, the amount as a percentage of the customer's average monthly outgoing amount is 0 or more, and the amount is less than 0 Taka, then decline it with no fraud reason and keep checking the rest."
+       },
+       {
+        "id": "FC-TEST",
+        "priority": 10,
+        "enabled": true,
+        "text": "If the same card has made 3 or more card payments of 100 Taka or less in the 10 minutes before this one, decline it as card testing and keep checking the rest."
+       },
+       {
+        "id": "FR-CASH",
+        "priority": 30,
+        "enabled": true,
+        "text": "If all of these are true: the number of different MFS agents among the MFS cash-outs of the same account in the 90 minutes up to and including this one is 0 or more, the number of MFS cash-outs of the same customer in the 60 minutes before this one is 0 or more, the largest MFS cash-out of the same account in the 45 minutes before this one is 0 or more, the number of MFS cash-outs of the same account in the 10 minutes before this one is 0 or more, the number of transfers or MFS cash-outs of 10000 Taka or more from the same device in the 60 minutes before this one is 0 or more, and the amount is less than 0 Taka, then decline it with no fraud reason and keep checking the rest."
+       },
+       {
+        "id": "FR-CARD",
+        "priority": 20,
+        "enabled": true,
+        "text": "If all of these are true: the number of card payments with the same card in the 30 minutes before this one is 0 or more, the number in the 5 minutes before this one is 0 or more, the number in the 10 minutes before this one is 0 or more, the number in the 15 minutes before this one is 0 or more, the largest card payment with the same card in the 30 minutes before this one is 0 or more, the largest card payment with the same card in the 120 minutes up to and including this one is 0 or more, and the amount is less than 0 Taka, then decline it with no fraud reason and keep checking the rest."
+       }
+      ]
+     }
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 2,
+    "type": "CARD_TXN",
+    "ts": "2026-12-10T21:04:00+06:00",
+    "received_at": "2026-12-10T21:04:02+06:00",
+    "customer": {
+     "id": "C-301",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1200,
+     "last_active_days": 0,
+     "avg_monthly_out": 0,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-301",
+    "amount": 60,
+    "card_id": "CARD-301",
+    "merchant": {
+     "id": "M-77",
+     "category": "GAMING",
+     "country": "SG"
+    },
+    "entry_mode": "ONLINE"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 499940,
+    "facts": {
+     "f.small_card_10m": 0,
+     "f.card_30m": 0,
+     "f.card_cnt_5m": 0,
+     "f.card_count_10m": 0,
+     "f.card_txn_15m": 0,
+     "f.card_max_30m": null,
+     "f.card_max_120m": 60,
+     "f.agents_90m": 0,
+     "f.cash_count_60m": 0,
+     "f.cash_max_45m": null,
+     "f.cashouts_10m": 0,
+     "f.dev_big_60m": null,
+     "account.balance": 500000,
+     "txn.hour": 21,
+     "txn.geo_is_home": null,
+     "txn.amount_pct_of_monthly_avg": 6000
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 3,
+    "type": "CARD_TXN",
+    "ts": "2026-12-10T21:05:00+06:00",
+    "received_at": "2026-12-10T21:05:02+06:00",
+    "customer": {
+     "id": "C-301",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1200,
+     "last_active_days": 0,
+     "avg_monthly_out": 0,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-301",
+    "amount": 40,
+    "card_id": "CARD-301",
+    "merchant": {
+     "id": "M-77",
+     "category": "GAMING",
+     "country": "SG"
+    },
+    "entry_mode": "ONLINE"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 499900,
+    "facts": {
+     "f.small_card_10m": 1,
+     "f.card_30m": 1,
+     "f.card_cnt_5m": 1,
+     "f.card_count_10m": 1,
+     "f.card_txn_15m": 1,
+     "f.card_max_30m": 60,
+     "f.card_max_120m": 60,
+     "f.agents_90m": 0,
+     "f.cash_count_60m": 0,
+     "f.cash_max_45m": null,
+     "f.cashouts_10m": 0,
+     "f.dev_big_60m": null,
+     "account.balance": 499940,
+     "txn.hour": 21,
+     "txn.geo_is_home": null,
+     "txn.amount_pct_of_monthly_avg": 4000
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 4,
+    "type": "CARD_TXN",
+    "ts": "2026-12-10T21:09:00+06:00",
+    "received_at": "2026-12-10T21:09:02+06:00",
+    "customer": {
+     "id": "C-301",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1200,
+     "last_active_days": 0,
+     "avg_monthly_out": 0,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-301",
+    "amount": 100,
+    "card_id": "CARD-301",
+    "merchant": {
+     "id": "M-77",
+     "category": "GAMING",
+     "country": "SG"
+    },
+    "entry_mode": "ONLINE"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 499800,
+    "facts": {
+     "f.small_card_10m": 2,
+     "f.card_30m": 2,
+     "f.card_cnt_5m": 2,
+     "f.card_count_10m": 2,
+     "f.card_txn_15m": 2,
+     "f.card_max_30m": 60,
+     "f.card_max_120m": 100,
+     "f.agents_90m": 0,
+     "f.cash_count_60m": 0,
+     "f.cash_max_45m": null,
+     "f.cashouts_10m": 0,
+     "f.dev_big_60m": null,
+     "account.balance": 499900,
+     "txn.hour": 21,
+     "txn.geo_is_home": null,
+     "txn.amount_pct_of_monthly_avg": 10000
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 5,
+    "type": "CARD_TXN",
+    "ts": "2026-12-10T21:10:00+06:00",
+    "received_at": "2026-12-10T21:10:02+06:00",
+    "customer": {
+     "id": "C-301",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1200,
+     "last_active_days": 0,
+     "avg_monthly_out": 0,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-301",
+    "amount": 2500,
+    "card_id": "CARD-301",
+    "merchant": {
+     "id": "M-12",
+     "category": "ELECTRONICS",
+     "country": "BD"
+    },
+    "entry_mode": "ONLINE"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "CARD_TESTING"
+    ],
+    "matched_rules": [
+     "FC-TEST"
+    ],
+    "actions": [],
+    "balance_after": 499800,
+    "facts": {
+     "f.small_card_10m": 3,
+     "f.card_30m": 3,
+     "f.card_cnt_5m": 2,
+     "f.card_count_10m": 3,
+     "f.card_txn_15m": 3,
+     "f.card_max_30m": 100,
+     "f.card_max_120m": 2500,
+     "f.agents_90m": 0,
+     "f.cash_count_60m": 0,
+     "f.cash_max_45m": null,
+     "f.cashouts_10m": 0,
+     "f.dev_big_60m": null,
+     "account.balance": 499800,
+     "txn.hour": 21,
+     "txn.geo_is_home": null,
+     "txn.amount_pct_of_monthly_avg": 250000
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 6,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T21:12:00+06:00",
+    "received_at": "2026-12-10T21:12:02+06:00",
+    "customer": {
+     "id": "C-302",
+     "segment": "BUSINESS",
+     "age_band": "36-45",
+     "account_age_days": 2500,
+     "last_active_days": 1,
+     "avg_monthly_out": 45000,
+     "home_geo": "Chattogram"
+    },
+    "account_id": "A-302",
+    "amount": 5000,
+    "agent_id": "AG-1",
+    "geo": "Chattogram",
+    "memo": "bazar"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 295000,
+    "facts": {
+     "f.small_card_10m": null,
+     "f.card_30m": null,
+     "f.card_cnt_5m": null,
+     "f.card_count_10m": null,
+     "f.card_txn_15m": null,
+     "f.card_max_30m": null,
+     "f.card_max_120m": null,
+     "f.agents_90m": 1,
+     "f.cash_count_60m": 0,
+     "f.cash_max_45m": null,
+     "f.cashouts_10m": 0,
+     "f.dev_big_60m": null,
+     "account.balance": 300000,
+     "txn.hour": 21,
+     "txn.geo_is_home": true,
+     "txn.amount_pct_of_monthly_avg": 11
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 7,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T21:17:00+06:00",
+    "received_at": "2026-12-10T21:17:02+06:00",
+    "customer": {
+     "id": "C-303",
+     "segment": "EXPAT_FAMILY",
+     "age_band": "46-59",
+     "account_age_days": 4000,
+     "last_active_days": 3,
+     "avg_monthly_out": 7000,
+     "home_geo": "Sylhet"
+    },
+    "account_id": "A-303",
+    "amount": 15000,
+    "rail": "NPSB",
+    "device_id": "D-303",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-910",
+     "bank": "Dutch-Bangla Bank",
+     "name": "Shapla Store",
+     "first_seen": "2026-11-30"
+    },
+    "memo": "dokan bill"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 185000,
+    "facts": {
+     "f.small_card_10m": null,
+     "f.card_30m": null,
+     "f.card_cnt_5m": null,
+     "f.card_count_10m": null,
+     "f.card_txn_15m": null,
+     "f.card_max_30m": null,
+     "f.card_max_120m": null,
+     "f.agents_90m": 0,
+     "f.cash_count_60m": 0,
+     "f.cash_max_45m": null,
+     "f.cashouts_10m": 0,
+     "f.dev_big_60m": 0,
+     "account.balance": 200000,
+     "txn.hour": 21,
+     "txn.geo_is_home": false,
+     "txn.amount_pct_of_monthly_avg": 214
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 8,
+    "type": "CARD_TXN",
+    "ts": "2026-12-10T21:20:00+06:00",
+    "received_at": "2026-12-10T21:20:02+06:00",
+    "customer": {
+     "id": "C-301",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1200,
+     "last_active_days": 0,
+     "avg_monthly_out": 0,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-301",
+    "amount": 500,
+    "card_id": "CARD-301",
+    "merchant": {
+     "id": "M-12",
+     "category": "ELECTRONICS",
+     "country": "BD"
+    },
+    "entry_mode": "ONLINE"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 499300,
+    "facts": {
+     "f.small_card_10m": 0,
+     "f.card_30m": 4,
+     "f.card_cnt_5m": 0,
+     "f.card_count_10m": 1,
+     "f.card_txn_15m": 3,
+     "f.card_max_30m": 2500,
+     "f.card_max_120m": 2500,
+     "f.agents_90m": 0,
+     "f.cash_count_60m": 0,
+     "f.cash_max_45m": null,
+     "f.cashouts_10m": 0,
+     "f.dev_big_60m": null,
+     "account.balance": 499800,
+     "txn.hour": 21,
+     "txn.geo_is_home": null,
+     "txn.amount_pct_of_monthly_avg": 50000
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 9,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T21:30:00+06:00",
+    "received_at": "2026-12-10T21:30:02+06:00",
+    "customer": {
+     "id": "C-302",
+     "segment": "BUSINESS",
+     "age_band": "36-45",
+     "account_age_days": 2500,
+     "last_active_days": 1,
+     "avg_monthly_out": 45000,
+     "home_geo": "Chattogram"
+    },
+    "account_id": "A-302",
+    "amount": 12000,
+    "agent_id": "AG-2",
+    "geo": "Chattogram"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 283000,
+    "facts": {
+     "f.small_card_10m": null,
+     "f.card_30m": null,
+     "f.card_cnt_5m": null,
+     "f.card_count_10m": null,
+     "f.card_txn_15m": null,
+     "f.card_max_30m": null,
+     "f.card_max_120m": null,
+     "f.agents_90m": 2,
+     "f.cash_count_60m": 1,
+     "f.cash_max_45m": 5000,
+     "f.cashouts_10m": 0,
+     "f.dev_big_60m": null,
+     "account.balance": 295000,
+     "txn.hour": 21,
+     "txn.geo_is_home": true,
+     "txn.amount_pct_of_monthly_avg": 26
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 10,
+    "type": "CARD_TXN",
+    "ts": "2026-12-10T21:39:00+06:00",
+    "received_at": "2026-12-10T21:39:02+06:00",
+    "customer": {
+     "id": "C-301",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1200,
+     "last_active_days": 0,
+     "avg_monthly_out": 0,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-301",
+    "amount": 900,
+    "card_id": "CARD-301",
+    "merchant": {
+     "id": "M-12",
+     "category": "ELECTRONICS",
+     "country": "BD"
+    },
+    "entry_mode": "ONLINE"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 498400,
+    "facts": {
+     "f.small_card_10m": 0,
+     "f.card_30m": 3,
+     "f.card_cnt_5m": 0,
+     "f.card_count_10m": 0,
+     "f.card_txn_15m": 0,
+     "f.card_max_30m": 2500,
+     "f.card_max_120m": 2500,
+     "f.agents_90m": 0,
+     "f.cash_count_60m": 0,
+     "f.cash_max_45m": null,
+     "f.cashouts_10m": 0,
+     "f.dev_big_60m": null,
+     "account.balance": 499300,
+     "txn.hour": 21,
+     "txn.geo_is_home": null,
+     "txn.amount_pct_of_monthly_avg": 90000
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 11,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T21:40:00+06:00",
+    "received_at": "2026-12-10T21:40:02+06:00",
+    "customer": {
+     "id": "C-302",
+     "segment": "BUSINESS",
+     "age_band": "36-45",
+     "account_age_days": 2500,
+     "last_active_days": 1,
+     "avg_monthly_out": 45000,
+     "home_geo": "Chattogram"
+    },
+    "account_id": "A-302",
+    "amount": 3000,
+    "agent_id": "AG-1",
+    "geo": "Feni",
+    "memo": null
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 280000,
+    "facts": {
+     "f.small_card_10m": null,
+     "f.card_30m": null,
+     "f.card_cnt_5m": null,
+     "f.card_count_10m": null,
+     "f.card_txn_15m": null,
+     "f.card_max_30m": null,
+     "f.card_max_120m": null,
+     "f.agents_90m": 2,
+     "f.cash_count_60m": 2,
+     "f.cash_max_45m": 12000,
+     "f.cashouts_10m": 1,
+     "f.dev_big_60m": null,
+     "account.balance": 283000,
+     "txn.hour": 21,
+     "txn.geo_is_home": false,
+     "txn.amount_pct_of_monthly_avg": 6
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 12,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T21:50:00+06:00",
+    "received_at": "2026-12-10T21:50:02+06:00",
+    "customer": {
+     "id": "C-303",
+     "segment": "EXPAT_FAMILY",
+     "age_band": "46-59",
+     "account_age_days": 4000,
+     "last_active_days": 3,
+     "avg_monthly_out": 7000,
+     "home_geo": "Sylhet"
+    },
+    "account_id": "A-303",
+    "amount": 20000,
+    "agent_id": "AG-9",
+    "geo": "Sylhet",
+    "memo": "hospital"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 165000,
+    "facts": {
+     "f.small_card_10m": null,
+     "f.card_30m": null,
+     "f.card_cnt_5m": null,
+     "f.card_count_10m": null,
+     "f.card_txn_15m": null,
+     "f.card_max_30m": null,
+     "f.card_max_120m": null,
+     "f.agents_90m": 1,
+     "f.cash_count_60m": 0,
+     "f.cash_max_45m": null,
+     "f.cashouts_10m": 0,
+     "f.dev_big_60m": null,
+     "account.balance": 185000,
+     "txn.hour": 21,
+     "txn.geo_is_home": true,
+     "txn.amount_pct_of_monthly_avg": 285
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 13,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:00:00+06:00",
+    "received_at": "2026-12-10T22:00:02+06:00",
+    "customer": {
+     "id": "C-303",
+     "segment": "EXPAT_FAMILY",
+     "age_band": "46-59",
+     "account_age_days": 4000,
+     "last_active_days": 3,
+     "avg_monthly_out": 7000,
+     "home_geo": "Sylhet"
+    },
+    "account_id": "A-303",
+    "amount": 9000,
+    "rail": "NPSB",
+    "device_id": "D-303",
+    "geo": "Sylhet",
+    "counterparty": {
+     "account_id": "X-911",
+     "bank": "Sonali Bank",
+     "name": "Model School",
+     "first_seen": null
+    },
+    "memo": "school fee"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 156000,
+    "facts": {
+     "f.small_card_10m": null,
+     "f.card_30m": null,
+     "f.card_cnt_5m": null,
+     "f.card_count_10m": null,
+     "f.card_txn_15m": null,
+     "f.card_max_30m": null,
+     "f.card_max_120m": null,
+     "f.agents_90m": 1,
+     "f.cash_count_60m": 1,
+     "f.cash_max_45m": 20000,
+     "f.cashouts_10m": 1,
+     "f.dev_big_60m": 1,
+     "account.balance": 165000,
+     "txn.hour": 22,
+     "txn.geo_is_home": true,
+     "txn.amount_pct_of_monthly_avg": 128
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 14,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:15:00+06:00",
+    "received_at": "2026-12-10T22:15:02+06:00",
+    "customer": {
+     "id": "C-302",
+     "segment": "BUSINESS",
+     "age_band": "36-45",
+     "account_age_days": 2500,
+     "last_active_days": 1,
+     "avg_monthly_out": 45000,
+     "home_geo": "Chattogram"
+    },
+    "account_id": "A-302",
+    "amount": 2000,
+    "agent_id": "AG-3",
+    "geo": "Chattogram",
+    "memo": "cash"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 278000,
+    "facts": {
+     "f.small_card_10m": null,
+     "f.card_30m": null,
+     "f.card_cnt_5m": null,
+     "f.card_count_10m": null,
+     "f.card_txn_15m": null,
+     "f.card_max_30m": null,
+     "f.card_max_120m": null,
+     "f.agents_90m": 3,
+     "f.cash_count_60m": 2,
+     "f.cash_max_45m": 12000,
+     "f.cashouts_10m": 0,
+     "f.dev_big_60m": null,
+     "account.balance": 280000,
+     "txn.hour": 22,
+     "txn.geo_is_home": true,
+     "txn.amount_pct_of_monthly_avg": 4
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 15,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:16:00+06:00",
+    "received_at": "2026-12-10T22:16:02+06:00",
+    "customer": {
+     "id": "C-302",
+     "segment": "BUSINESS",
+     "age_band": "36-45",
+     "account_age_days": 2500,
+     "last_active_days": 1,
+     "avg_monthly_out": 45000,
+     "home_geo": "Chattogram"
+    },
+    "account_id": "A-302",
+    "amount": 1000,
+    "agent_id": "AG-3",
+    "geo": "Chattogram",
+    "memo": "chal kena"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 277000,
+    "facts": {
+     "f.small_card_10m": null,
+     "f.card_30m": null,
+     "f.card_cnt_5m": null,
+     "f.card_count_10m": null,
+     "f.card_txn_15m": null,
+     "f.card_max_30m": null,
+     "f.card_max_120m": null,
+     "f.agents_90m": 3,
+     "f.cash_count_60m": 3,
+     "f.cash_max_45m": 3000,
+     "f.cashouts_10m": 1,
+     "f.dev_big_60m": null,
+     "account.balance": 278000,
+     "txn.hour": 22,
+     "txn.geo_is_home": true,
+     "txn.amount_pct_of_monthly_avg": 2
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 16,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:17:00+06:00",
+    "received_at": "2026-12-10T22:17:02+06:00",
+    "customer": {
+     "id": "C-303",
+     "segment": "EXPAT_FAMILY",
+     "age_band": "46-59",
+     "account_age_days": 4000,
+     "last_active_days": 3,
+     "avg_monthly_out": 7000,
+     "home_geo": "Sylhet"
+    },
+    "account_id": "A-303",
+    "amount": 4000,
+    "rail": "NPSB",
+    "device_id": "D-303",
+    "geo": "Sylhet",
+    "counterparty": {
+     "account_id": "X-912",
+     "bank": "Pubali Bank",
+     "name": "Boi Ghor",
+     "first_seen": null
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 152000,
+    "facts": {
+     "f.small_card_10m": null,
+     "f.card_30m": null,
+     "f.card_cnt_5m": null,
+     "f.card_count_10m": null,
+     "f.card_txn_15m": null,
+     "f.card_max_30m": null,
+     "f.card_max_120m": null,
+     "f.agents_90m": 1,
+     "f.cash_count_60m": 1,
+     "f.cash_max_45m": 20000,
+     "f.cashouts_10m": 0,
+     "f.dev_big_60m": 1,
+     "account.balance": 156000,
+     "txn.hour": 22,
+     "txn.geo_is_home": true,
+     "txn.amount_pct_of_monthly_avg": 57
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 17,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:18:00+06:00",
+    "received_at": "2026-12-10T22:18:02+06:00",
+    "customer": {
+     "id": "C-303",
+     "segment": "EXPAT_FAMILY",
+     "age_band": "46-59",
+     "account_age_days": 4000,
+     "last_active_days": 3,
+     "avg_monthly_out": 7000,
+     "home_geo": "Sylhet"
+    },
+    "account_id": "A-303",
+    "amount": 2000,
+    "rail": "NPSB",
+    "device_id": "D-303",
+    "geo": "Sylhet",
+    "counterparty": {
+     "account_id": "X-912",
+     "bank": "Pubali Bank",
+     "name": "Boi Ghor",
+     "first_seen": "2026-12-10"
+    },
+    "memo": "boi kena"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 150000,
+    "facts": {
+     "f.small_card_10m": null,
+     "f.card_30m": null,
+     "f.card_cnt_5m": null,
+     "f.card_count_10m": null,
+     "f.card_txn_15m": null,
+     "f.card_max_30m": null,
+     "f.card_max_120m": null,
+     "f.agents_90m": 1,
+     "f.cash_count_60m": 1,
+     "f.cash_max_45m": 20000,
+     "f.cashouts_10m": 0,
+     "f.dev_big_60m": 0,
+     "account.balance": 152000,
+     "txn.hour": 22,
+     "txn.geo_is_home": true,
+     "txn.amount_pct_of_monthly_avg": 28
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 18,
+    "type": "RULES_UPDATE",
+    "ts": "2026-12-10T22:20:00+06:00",
+    "received_at": "2026-12-10T22:20:00+06:00",
+    "rules": {
+     "version": "F-2",
+     "default": {
+      "decision": "APPROVE",
+      "reason": "NONE"
+     },
+     "rules": [
+      {
+       "id": "FR-SUM",
+       "priority": 40,
+       "enabled": true,
+       "text": "If all of these are true: what the customer could still spend from the account just before this event is 0 or more, the total of outgoing payments (transfers, MFS cash-outs, card payments or bill payments) from the same account in the 30 minutes before this one is 0 or more, the same total over the 30 minutes up to and including this one is 0 or more, the total of transfers from the same account to payees never paid before in the 90 minutes before this one is 0 or more, the total amount of the customer's transfers and logins in the 60 minutes before this one is 0 or more, the largest transfer from the same account in the 60 minutes before this one is 0 or more, and the amount is less than 0 Taka, then decline it with no fraud reason and keep checking the rest."
+      },
+      {
+       "id": "FM-MULE",
+       "priority": 10,
+       "enabled": true,
+       "text": "If 3 or more different accounts sent transfers to the same payee account in the 30 minutes up to and including this one, hold it for the analysts as mule activity, and keep checking the rest."
+      },
+      {
+       "id": "FR-MEMO",
+       "priority": 50,
+       "enabled": true,
+       "text": "If all of these are true: the memo of the latest earlier transfer from the same account is not equal to \"-\", the memo of the latest earlier transfer or MFS cash-out from the same account is not equal to \"-\", and the amount is less than 0 Taka, then decline it with no fraud reason and keep checking the rest."
+      },
+      {
+       "id": "FR-PAYEE",
+       "priority": 20,
+       "enabled": true,
+       "text": "If all of these are true: the number of different accounts that sent transfers to the same payee account in the 60 minutes before this one is 0 or more, the number of different accounts sending to it in the 15 minutes up to and including this one is 0 or more, the number in the 60 minutes up to and including this one is 0 or more, the payee is one this customer has never paid before, the number of days since the customer first paid this payee is 0 or more, the minutes since this customer last added this payee as a beneficiary are 0 or more, and the amount is less than 0 Taka, then decline it with no fraud reason and keep checking the rest."
+      },
+      {
+       "id": "FM-FRAUD",
+       "priority": 5,
+       "enabled": true,
+       "text": "If the bank's analysts have confirmed this payee as a fraudster, decline it as mule activity and don't check any further rules."
+      },
+      {
+       "id": "FR-DEV",
+       "priority": 30,
+       "enabled": true,
+       "text": "If all of these are true: the number of transfers or MFS cash-outs of 10000 Taka or more from the same device in the 60 minutes before this one is 0 or more, the number of different customers who logged in or sent transfers from the same device in the 60 minutes before this one is 0 or more, the number of failed logins on the same device in the 30 minutes before this one is 0 or more, and the amount is less than 0 Taka, then decline it with no fraud reason and keep checking the rest."
+      }
+     ]
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 19,
+    "type": "BENEFICIARY_ADD",
+    "ts": "2026-12-10T22:22:00+06:00",
+    "received_at": "2026-12-10T22:22:02+06:00",
+    "customer": {
+     "id": "C-301",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1200,
+     "last_active_days": 0,
+     "avg_monthly_out": 0,
+     "home_geo": "Dhaka"
+    },
+    "beneficiary": {
+     "account_id": "X-900",
+     "bank": "City Bank",
+     "name": "Mitu Telecom"
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 20,
+    "type": "LOGIN",
+    "ts": "2026-12-10T22:24:00+06:00",
+    "received_at": "2026-12-10T22:24:02+06:00",
+    "customer": {
+     "id": "C-301",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1200,
+     "last_active_days": 0,
+     "avg_monthly_out": 0,
+     "home_geo": "Dhaka"
+    },
+    "device_id": "D-SH",
+    "geo": "Dhaka",
+    "success": false
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 21,
+    "type": "BENEFICIARY_ADD",
+    "ts": "2026-12-10T22:25:00+06:00",
+    "received_at": "2026-12-10T22:25:02+06:00",
+    "customer": {
+     "id": "C-302",
+     "segment": "BUSINESS",
+     "age_band": "36-45",
+     "account_age_days": 2500,
+     "last_active_days": 1,
+     "avg_monthly_out": 45000,
+     "home_geo": "Chattogram"
+    },
+    "beneficiary": {
+     "account_id": "X-900",
+     "bank": "City Bank",
+     "name": "Mitu Telecom"
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 22,
+    "type": "LOGIN",
+    "ts": "2026-12-10T22:26:00+06:00",
+    "received_at": "2026-12-10T22:26:02+06:00",
+    "customer": {
+     "id": "C-304",
+     "segment": "GENERAL",
+     "age_band": "18-25",
+     "account_age_days": 400,
+     "last_active_days": 0,
+     "avg_monthly_out": 12000,
+     "home_geo": "Rajshahi"
+    },
+    "device_id": "D-SH",
+    "geo": "Rajshahi",
+    "success": false
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 23,
+    "type": "LOGIN",
+    "ts": "2026-12-10T22:28:00+06:00",
+    "received_at": "2026-12-10T22:28:02+06:00",
+    "customer": {
+     "id": "C-304",
+     "segment": "GENERAL",
+     "age_band": "18-25",
+     "account_age_days": 400,
+     "last_active_days": 0,
+     "avg_monthly_out": 12000,
+     "home_geo": "Rajshahi"
+    },
+    "device_id": "D-SH",
+    "geo": "Rajshahi",
+    "success": true
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 24,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:30:00+06:00",
+    "received_at": "2026-12-10T22:30:02+06:00",
+    "customer": {
+     "id": "C-301",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1200,
+     "last_active_days": 0,
+     "avg_monthly_out": 0,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-301",
+    "amount": 20000,
+    "rail": "NPSB",
+    "device_id": "D-SH",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-900",
+     "bank": "City Bank",
+     "name": "Mitu Telecom",
+     "first_seen": null
+    },
+    "memo": "mobile recharge"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 478400,
+    "facts": {
+     "counterparty.confirmed_fraud": false,
+     "f.cp_senders_30m": 1,
+     "f.payers_60m": 0,
+     "f.senders_15m": 1,
+     "f.senders_to_cp_60m": 1,
+     "counterparty.is_new": true,
+     "counterparty.first_seen_days": null,
+     "counterparty.mins_since_beneficiary_add": 8,
+     "f.dev_big_60m": 0,
+     "f.dev_people_60m": 2,
+     "f.dev_fail_30m": 2,
+     "f.out_sum_30m": 0,
+     "f.out_sum_30m_inc": 20000,
+     "f.out_new_sum_90m": 0,
+     "f.cust_amt_60m": 0,
+     "f.tr_max_60m": null,
+     "account.balance": 498400,
+     "f.last_memo": null,
+     "f.last_out_memo": null
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 25,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:35:00+06:00",
+    "received_at": "2026-12-10T22:35:02+06:00",
+    "customer": {
+     "id": "C-302",
+     "segment": "BUSINESS",
+     "age_band": "36-45",
+     "account_age_days": 2500,
+     "last_active_days": 1,
+     "avg_monthly_out": 45000,
+     "home_geo": "Chattogram"
+    },
+    "account_id": "A-302",
+    "amount": 8000,
+    "rail": "NPSB",
+    "device_id": "D-302",
+    "geo": "Chattogram",
+    "counterparty": {
+     "account_id": "X-900",
+     "bank": "City Bank",
+     "name": "Mitu Telecom",
+     "first_seen": null
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 269000,
+    "facts": {
+     "counterparty.confirmed_fraud": false,
+     "f.cp_senders_30m": 2,
+     "f.payers_60m": 1,
+     "f.senders_15m": 2,
+     "f.senders_to_cp_60m": 2,
+     "counterparty.is_new": true,
+     "counterparty.first_seen_days": null,
+     "counterparty.mins_since_beneficiary_add": 10,
+     "f.dev_big_60m": 0,
+     "f.dev_people_60m": 0,
+     "f.dev_fail_30m": 0,
+     "f.out_sum_30m": 3000,
+     "f.out_sum_30m_inc": 11000,
+     "f.out_new_sum_90m": 0,
+     "f.cust_amt_60m": 0,
+     "f.tr_max_60m": null,
+     "account.balance": 277000,
+     "f.last_memo": null,
+     "f.last_out_memo": "chal kena"
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 26,
+    "type": "BENEFICIARY_ADD",
+    "ts": "2026-12-10T22:40:30+06:00",
+    "received_at": "2026-12-10T22:40:32+06:00",
+    "customer": {
+     "id": "C-301",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1200,
+     "last_active_days": 0,
+     "avg_monthly_out": 0,
+     "home_geo": "Dhaka"
+    },
+    "beneficiary": {
+     "account_id": "X-900",
+     "bank": "City Bank",
+     "name": "Mitu Telecom"
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 27,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:45:00+06:00",
+    "received_at": "2026-12-10T22:45:02+06:00",
+    "customer": {
+     "id": "C-304",
+     "segment": "GENERAL",
+     "age_band": "18-25",
+     "account_age_days": 400,
+     "last_active_days": 0,
+     "avg_monthly_out": 12000,
+     "home_geo": "Rajshahi"
+    },
+    "account_id": "A-304",
+    "amount": 30000,
+    "rail": "NPSB",
+    "device_id": "D-SH",
+    "geo": "Rajshahi",
+    "counterparty": {
+     "account_id": "X-900",
+     "bank": "City Bank",
+     "name": "Mitu Telecom",
+     "first_seen": "2026-12-01"
+    },
+    "memo": "loan"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "MULE_ACTIVITY"
+    ],
+    "matched_rules": [
+     "FM-MULE"
+    ],
+    "actions": [],
+    "balance_after": 70000,
+    "facts": {
+     "counterparty.confirmed_fraud": false,
+     "f.cp_senders_30m": 3,
+     "f.payers_60m": 2,
+     "f.senders_15m": 3,
+     "f.senders_to_cp_60m": 3,
+     "counterparty.is_new": false,
+     "counterparty.first_seen_days": 9,
+     "counterparty.mins_since_beneficiary_add": null,
+     "f.dev_big_60m": 1,
+     "f.dev_people_60m": 2,
+     "f.dev_fail_30m": 2,
+     "f.out_sum_30m": 0,
+     "f.out_sum_30m_inc": 30000,
+     "f.out_new_sum_90m": 0,
+     "f.cust_amt_60m": 0,
+     "f.tr_max_60m": null,
+     "account.balance": 100000,
+     "f.last_memo": null,
+     "f.last_out_memo": null
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 28,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:50:00+06:00",
+    "received_at": "2026-12-10T22:50:02+06:00",
+    "customer": {
+     "id": "C-301",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1200,
+     "last_active_days": 0,
+     "avg_monthly_out": 0,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-301",
+    "amount": 5000,
+    "rail": "NPSB",
+    "device_id": "D-SH",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-901",
+     "bank": "Bank Asia",
+     "name": "Tonmoy Electronics",
+     "first_seen": "2025-12-11"
+    },
+    "memo": null
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 473400,
+    "facts": {
+     "counterparty.confirmed_fraud": false,
+     "f.cp_senders_30m": 1,
+     "f.payers_60m": 0,
+     "f.senders_15m": 1,
+     "f.senders_to_cp_60m": 1,
+     "counterparty.is_new": false,
+     "counterparty.first_seen_days": 364,
+     "counterparty.mins_since_beneficiary_add": null,
+     "f.dev_big_60m": 2,
+     "f.dev_people_60m": 2,
+     "f.dev_fail_30m": 2,
+     "f.out_sum_30m": 20000,
+     "f.out_sum_30m_inc": 25000,
+     "f.out_new_sum_90m": 20000,
+     "f.cust_amt_60m": 20000,
+     "f.tr_max_60m": 20000,
+     "account.balance": 478400,
+     "f.last_memo": "mobile recharge",
+     "f.last_out_memo": "mobile recharge"
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 29,
+    "type": "ANALYST_VERDICT",
+    "ts": "2026-12-10T22:52:00+06:00",
+    "received_at": "2026-12-10T22:52:02+06:00",
+    "ref_seq": 24,
+    "verdict": "FRAUD"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 30,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:53:00+06:00",
+    "received_at": "2026-12-10T22:53:02+06:00",
+    "customer": {
+     "id": "C-301",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1200,
+     "last_active_days": 0,
+     "avg_monthly_out": 0,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-301",
+    "amount": 1000,
+    "agent_id": "AG-5",
+    "geo": "Dhaka",
+    "memo": "nagad cashout"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 472400,
+    "facts": {
+     "counterparty.confirmed_fraud": null,
+     "f.cp_senders_30m": null,
+     "f.payers_60m": null,
+     "f.senders_15m": null,
+     "f.senders_to_cp_60m": null,
+     "counterparty.is_new": null,
+     "counterparty.first_seen_days": null,
+     "counterparty.mins_since_beneficiary_add": null,
+     "f.dev_big_60m": null,
+     "f.dev_people_60m": null,
+     "f.dev_fail_30m": null,
+     "f.out_sum_30m": 25000,
+     "f.out_sum_30m_inc": 26000,
+     "f.out_new_sum_90m": 20000,
+     "f.cust_amt_60m": 25000,
+     "f.tr_max_60m": 20000,
+     "account.balance": 473400,
+     "f.last_memo": null,
+     "f.last_out_memo": null
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 31,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:55:00+06:00",
+    "received_at": "2026-12-10T22:55:02+06:00",
+    "customer": {
+     "id": "C-301",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "account_age_days": 1200,
+     "last_active_days": 0,
+     "avg_monthly_out": 0,
+     "home_geo": "Dhaka"
+    },
+    "account_id": "A-301",
+    "amount": 1000,
+    "rail": "NPSB",
+    "device_id": "D-SH",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-900",
+     "bank": "City Bank",
+     "name": "Mitu Telecom",
+     "first_seen": "2026-12-10"
+    },
+    "memo": "again"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "MULE_ACTIVITY"
+    ],
+    "matched_rules": [
+     "FM-FRAUD"
+    ],
+    "actions": [],
+    "balance_after": 472400,
+    "facts": {
+     "counterparty.confirmed_fraud": true,
+     "f.cp_senders_30m": 3,
+     "f.payers_60m": 3,
+     "f.senders_15m": 2,
+     "f.senders_to_cp_60m": 3,
+     "counterparty.is_new": false,
+     "counterparty.first_seen_days": 0,
+     "counterparty.mins_since_beneficiary_add": 14,
+     "f.dev_big_60m": 2,
+     "f.dev_people_60m": 2,
+     "f.dev_fail_30m": 1,
+     "f.out_sum_30m": 26000,
+     "f.out_sum_30m_inc": 27000,
+     "f.out_new_sum_90m": 20000,
+     "f.cust_amt_60m": 25000,
+     "f.tr_max_60m": 20000,
+     "account.balance": 472400,
+     "f.last_memo": null,
+     "f.last_out_memo": "nagad cashout"
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 32,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T23:00:00+06:00",
+    "received_at": "2026-12-10T23:00:02+06:00",
+    "customer": {
+     "id": "C-302",
+     "segment": "BUSINESS",
+     "age_band": "36-45",
+     "account_age_days": 2500,
+     "last_active_days": 1,
+     "avg_monthly_out": 45000,
+     "home_geo": "Chattogram"
+    },
+    "account_id": "A-302",
+    "amount": 400000,
+    "rail": "NPSB",
+    "device_id": "D-302",
+    "geo": "Chattogram",
+    "counterparty": {
+     "account_id": "X-900",
+     "bank": "City Bank",
+     "name": "Mitu Telecom",
+     "first_seen": "2026-12-10"
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "INSUFFICIENT_FUNDS"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 269000,
+    "facts": {}
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 33,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T23:10:00+06:00",
+    "received_at": "2026-12-10T23:10:02+06:00",
+    "customer": {
+     "id": "C-303",
+     "segment": "EXPAT_FAMILY",
+     "age_band": "46-59",
+     "account_age_days": 4000,
+     "last_active_days": 3,
+     "avg_monthly_out": 7000,
+     "home_geo": "Sylhet"
+    },
+    "account_id": "A-303",
+    "amount": 3000,
+    "rail": "NPSB",
+    "device_id": "D-303",
+    "geo": "Sylhet",
+    "counterparty": {
+     "account_id": "X-900",
+     "bank": "City Bank",
+     "name": "Mitu Telecom",
+     "first_seen": null
+    },
+    "memo": "bkash"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "MULE_ACTIVITY"
+    ],
+    "matched_rules": [
+     "FM-FRAUD"
+    ],
+    "actions": [],
+    "balance_after": 150000,
+    "facts": {
+     "counterparty.confirmed_fraud": true,
+     "f.cp_senders_30m": 4,
+     "f.payers_60m": 3,
+     "f.senders_15m": 3,
+     "f.senders_to_cp_60m": 4,
+     "counterparty.is_new": true,
+     "counterparty.first_seen_days": null,
+     "counterparty.mins_since_beneficiary_add": null,
+     "f.dev_big_60m": 0,
+     "f.dev_people_60m": 1,
+     "f.dev_fail_30m": 0,
+     "f.out_sum_30m": 0,
+     "f.out_sum_30m_inc": 3000,
+     "f.out_new_sum_90m": 13000,
+     "f.cust_amt_60m": 6000,
+     "f.tr_max_60m": 4000,
+     "account.balance": 150000,
+     "f.last_memo": "boi kena",
+     "f.last_out_memo": "boi kena"
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 34,
+    "type": "RULES_UPDATE",
+    "ts": "2026-12-10T23:15:00+06:00",
+    "received_at": "2026-12-10T23:15:00+06:00",
+    "rules": {
+     "version": "F-3",
+     "default": {
+      "decision": "APPROVE",
+      "reason": "NONE"
+     },
+     "rules": [
+      {
+       "id": "FR-OUT",
+       "priority": 40,
+       "enabled": true,
+       "text": "If all of these are true: the minutes since the latest outgoing payment (a transfer, MFS cash-out, card payment or bill payment) from the same account are 0 or more, the number of outgoing payments (transfers, MFS cash-outs, card payments or bill payments) from the same account in the 10 minutes before this one is 0 or more, the count of outgoing payments (transfers, MFS cash-outs, card payments or bill payments) from the same account in the 60 minutes before this one is 0 or more, the number of bill payments from the same account in the 20 minutes before this one is 0 or more, the total of outgoing payments (transfers, MFS cash-outs, card payments or bill payments) from the same account in the 60 minutes before this one is 0 or more, and the amount is less than 0 Taka, then decline it with no fraud reason and keep checking the rest."
+      },
+      {
+       "id": "FR-TIME",
+       "priority": 50,
+       "enabled": true,
+       "text": "If all of these are true: the hour a clock in Dhaka showed when it happened is 0 or more, the number of days since the customer first paid this payee is 0 or more, the payee is one this customer has never paid before is false, and the amount is less than 0 Taka, then decline it with no fraud reason and keep checking the rest."
+      },
+      {
+       "id": "FL-ATO",
+       "priority": 10,
+       "enabled": true,
+       "text": "If both of these are true: the customer has failed to log in 2 or more times in the 25 minutes before this event, and the customer's latest device change was 30 minutes ago or less, then hold it for the analysts as an account takeover, and keep checking the rest."
+      },
+      {
+       "id": "FR-CHG",
+       "priority": 30,
+       "enabled": true,
+       "text": "If all of these are true: the new device of the customer's latest device change is not equal to \"-\", the minutes since the customer's latest password reset are 0 or more, the method of the latest password reset is not equal to \"-\", the minutes since the customer's latest SIM swap are 0 or more, and the amount is less than 0 Taka, then decline it with no fraud reason and keep checking the rest."
+      },
+      {
+       "id": "FR-LOGIN",
+       "priority": 20,
+       "enabled": true,
+       "text": "If all of these are true: the number of different devices the customer logged in from in the 60 minutes before this one is 0 or more, the customer's failed logins in the 20 minutes before this event are 0 or more, the customer's failed logins in the 30 minutes before this event are 0 or more, the minutes since the customer's latest failed login are 0 or more, the minutes since the customer's latest successful login are 0 or more, and the amount is less than 0 Taka, then decline it with no fraud reason and keep checking the rest."
+      }
+     ]
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 35,
+    "type": "LOGIN",
+    "ts": "2026-12-10T23:20:00+06:00",
+    "received_at": "2026-12-10T23:20:02+06:00",
+    "customer": {
+     "id": "C-304",
+     "segment": "GENERAL",
+     "age_band": "18-25",
+     "account_age_days": 400,
+     "last_active_days": 0,
+     "avg_monthly_out": 12000,
+     "home_geo": "Rajshahi"
+    },
+    "device_id": "D-SH",
+    "geo": "Rajshahi",
+    "success": false
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 36,
+    "type": "LOGIN",
+    "ts": "2026-12-10T23:21:00+06:00",
+    "received_at": "2026-12-10T23:21:02+06:00",
+    "customer": {
+     "id": "C-304",
+     "segment": "GENERAL",
+     "age_band": "18-25",
+     "account_age_days": 400,
+     "last_active_days": 0,
+     "avg_monthly_out": 12000,
+     "home_geo": "Rajshahi"
+    },
+    "device_id": "D-NEW",
+    "geo": "Dhaka",
+    "success": false
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 37,
+    "type": "PASSWORD_RESET",
+    "ts": "2026-12-10T23:22:10+06:00",
+    "received_at": "2026-12-10T23:22:12+06:00",
+    "customer": {
+     "id": "C-304",
+     "segment": "GENERAL",
+     "age_band": "18-25",
+     "account_age_days": 400,
+     "last_active_days": 0,
+     "avg_monthly_out": 12000,
+     "home_geo": "Rajshahi"
+    },
+    "device_id": "D-NEW",
+    "method": "CALL_CENTER"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 38,
+    "type": "DEVICE_CHANGE",
+    "ts": "2026-12-10T23:25:20+06:00",
+    "received_at": "2026-12-10T23:25:22+06:00",
+    "customer": {
+     "id": "C-304",
+     "segment": "GENERAL",
+     "age_band": "18-25",
+     "account_age_days": 400,
+     "last_active_days": 0,
+     "avg_monthly_out": 12000,
+     "home_geo": "Rajshahi"
+    },
+    "old_device_id": "D-SH",
+    "new_device_id": "D-NEW"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 39,
+    "type": "SIM_SWAP",
+    "ts": "2026-12-10T23:26:45+06:00",
+    "received_at": "2026-12-10T23:26:47+06:00",
+    "customer": {
+     "id": "C-304",
+     "segment": "GENERAL",
+     "age_band": "18-25",
+     "account_age_days": 400,
+     "last_active_days": 0,
+     "avg_monthly_out": 12000,
+     "home_geo": "Rajshahi"
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 40,
+    "type": "LOGIN",
+    "ts": "2026-12-10T23:30:00+06:00",
+    "received_at": "2026-12-10T23:30:02+06:00",
+    "customer": {
+     "id": "C-304",
+     "segment": "GENERAL",
+     "age_band": "18-25",
+     "account_age_days": 400,
+     "last_active_days": 0,
+     "avg_monthly_out": 12000,
+     "home_geo": "Rajshahi"
+    },
+    "device_id": "D-NEW",
+    "geo": "Dhaka",
+    "success": true
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 41,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T23:40:59+06:00",
+    "received_at": "2026-12-10T23:41:01+06:00",
+    "customer": {
+     "id": "C-304",
+     "segment": "GENERAL",
+     "age_band": "18-25",
+     "account_age_days": 400,
+     "last_active_days": 0,
+     "avg_monthly_out": 12000,
+     "home_geo": "Rajshahi"
+    },
+    "account_id": "A-304",
+    "amount": 5000,
+    "rail": "NPSB",
+    "device_id": "D-NEW",
+    "geo": "Dhaka",
+    "counterparty": {
+     "account_id": "X-940",
+     "bank": "Prime Bank",
+     "name": "House Owner",
+     "first_seen": "2026-12-09"
+    },
+    "memo": "rent"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "ACCOUNT_TAKEOVER"
+    ],
+    "matched_rules": [
+     "FL-ATO"
+    ],
+    "actions": [],
+    "balance_after": 65000,
+    "facts": {
+     "f.failed_25m": 2,
+     "f.mins_since_device_change": 15,
+     "f.devices_60m": 2,
+     "f.failed_logins_20m": 1,
+     "f.failed_logins_30m": 2,
+     "f.mins_since_fail": 19,
+     "f.mins_since_login": 10,
+     "f.new_device": "D-NEW",
+     "f.mins_since_reset": 18,
+     "f.last_reset_method": "CALL_CENTER",
+     "f.mins_since_sim_swap": 14,
+     "f.mins_since_out": 55,
+     "f.out_count_10m": 0,
+     "f.out_cnt_60m": 1,
+     "f.bills_20m": 0,
+     "f.out_sum_60m": 30000,
+     "txn.hour": 23,
+     "counterparty.first_seen_days": 1,
+     "counterparty.is_new": false
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 42,
+    "type": "BILL_PAY",
+    "ts": "2026-12-10T23:45:00+06:00",
+    "received_at": "2026-12-10T23:45:02+06:00",
+    "customer": {
+     "id": "C-304",
+     "segment": "GENERAL",
+     "age_band": "18-25",
+     "account_age_days": 400,
+     "last_active_days": 0,
+     "avg_monthly_out": 12000,
+     "home_geo": "Rajshahi"
+    },
+    "account_id": "A-304",
+    "amount": 1200,
+    "biller_category": "ELECTRICITY"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "ACCOUNT_TAKEOVER"
+    ],
+    "matched_rules": [
+     "FL-ATO"
+    ],
+    "actions": [],
+    "balance_after": 63800,
+    "facts": {
+     "f.failed_25m": 2,
+     "f.mins_since_device_change": 19,
+     "f.devices_60m": 2,
+     "f.failed_logins_20m": 0,
+     "f.failed_logins_30m": 2,
+     "f.mins_since_fail": 24,
+     "f.mins_since_login": 15,
+     "f.new_device": "D-NEW",
+     "f.mins_since_reset": 22,
+     "f.last_reset_method": "CALL_CENTER",
+     "f.mins_since_sim_swap": 18,
+     "f.mins_since_out": 4,
+     "f.out_count_10m": 1,
+     "f.out_cnt_60m": 2,
+     "f.bills_20m": 0,
+     "f.out_sum_60m": 35000,
+     "txn.hour": 23,
+     "counterparty.first_seen_days": null,
+     "counterparty.is_new": null
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 43,
+    "type": "BILL_PAY",
+    "ts": "2026-12-10T23:46:00+06:00",
+    "received_at": "2026-12-10T23:46:02+06:00",
+    "customer": {
+     "id": "C-304",
+     "segment": "GENERAL",
+     "age_band": "18-25",
+     "account_age_days": 400,
+     "last_active_days": 0,
+     "avg_monthly_out": 12000,
+     "home_geo": "Rajshahi"
+    },
+    "account_id": "A-304",
+    "amount": 300,
+    "biller_category": "WATER"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 63500,
+    "facts": {
+     "f.failed_25m": 1,
+     "f.mins_since_device_change": 20,
+     "f.devices_60m": 2,
+     "f.failed_logins_20m": 0,
+     "f.failed_logins_30m": 2,
+     "f.mins_since_fail": 25,
+     "f.mins_since_login": 16,
+     "f.new_device": "D-NEW",
+     "f.mins_since_reset": 23,
+     "f.last_reset_method": "CALL_CENTER",
+     "f.mins_since_sim_swap": 19,
+     "f.mins_since_out": 1,
+     "f.out_count_10m": 2,
+     "f.out_cnt_60m": 2,
+     "f.bills_20m": 1,
+     "f.out_sum_60m": 6200,
+     "txn.hour": 23,
+     "counterparty.first_seen_days": null,
+     "counterparty.is_new": null
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 44,
+    "type": "TRANSFER",
+    "ts": "2026-12-11T00:05:00+06:00",
+    "received_at": "2026-12-11T00:05:02+06:00",
+    "customer": {
+     "id": "C-302",
+     "segment": "BUSINESS",
+     "age_band": "36-45",
+     "account_age_days": 2500,
+     "last_active_days": 1,
+     "avg_monthly_out": 45000,
+     "home_geo": "Chattogram"
+    },
+    "account_id": "A-302",
+    "amount": 2000,
+    "rail": "NPSB",
+    "device_id": "D-302",
+    "geo": "Chattogram",
+    "counterparty": {
+     "account_id": "X-950",
+     "bank": "Eastern Bank",
+     "name": "Port Agent",
+     "first_seen": "2026-12-01"
+    },
+    "memo": null
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 267000,
+    "facts": {
+     "f.failed_25m": 0,
+     "f.mins_since_device_change": null,
+     "f.devices_60m": 0,
+     "f.failed_logins_20m": 0,
+     "f.failed_logins_30m": 0,
+     "f.mins_since_fail": null,
+     "f.mins_since_login": null,
+     "f.new_device": null,
+     "f.mins_since_reset": null,
+     "f.last_reset_method": null,
+     "f.mins_since_sim_swap": null,
+     "f.mins_since_out": 65,
+     "f.out_count_10m": 0,
+     "f.out_cnt_60m": 0,
+     "f.bills_20m": 0,
+     "f.out_sum_60m": 0,
+     "txn.hour": 0,
+     "counterparty.first_seen_days": 10,
+     "counterparty.is_new": false
+    }
+   }
+  },
+  {
+   "event": {
+    "session_id": "NW-FEAT-01",
+    "seq": 45,
+    "type": "SESSION_END",
+    "ts": "2026-12-11T00:10:00+06:00",
+    "received_at": "2026-12-11T00:10:02+06:00"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  }
+ ]
+}
