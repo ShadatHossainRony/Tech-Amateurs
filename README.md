@@ -28,33 +28,67 @@ All data is synthetic. Byte City Bank is fictional.
 
 ## 2. How it works (one-minute version)
 
+### System architecture
+
+```mermaid
+flowchart TB
+    GR(["Grader"]) -- "HTTPS · POST /decide" --> CAD["Caddy<br/>TLS · Let's Encrypt"]
+    CAD --> VAL["Validator<br/>exact 400 error codes"]
+    VAL -- "invalid" --> R400[/"400 + error code<br/>no state change"/]
+    VAL -- "valid" --> SM["Session manager<br/>one session per night"]
+
+    subgraph NIGHT["Session · one per session_id"]
+        direction TB
+        DUP["Duplicate store<br/>same seq → same answer"]
+        BUF["Reorder buffer<br/>+ one combined gap timer"]
+        WRK["Single worker<br/>applies events in seq order"]
+        DUP --> BUF --> WRK
+    end
+
+    SM --> DUP
+    DUP -- "different payload · late copy" --> R409[/"409 PAYLOAD_MISMATCH · STALE_SEQ"/]
+    WRK --> PIPE["Decision pipeline · 7 steps<br/>+ deadline guard"]
+
+    PIPE <--> LED[("Ledger<br/>balances · holds · freezes<br/>analyst capacity")]
+    PIPE <--> FEAT["Facts and features<br/>93 keywords over the night's history"]
+    PIPE <--> ENG["Rule engine<br/>priority · stop · most severe wins"]
+    COMP["Rule compiler<br/>English → condition tree"] -. "compiled rules" .-> ENG
+    COMP -. "rule texts only" .-> LLM(["OpenAI gpt-5.4-mini<br/>Structured Outputs · voting"])
+    COMP <-.-> CACHE[("Compile cache<br/>memory · fixtures · data/*.jsonl")]
+    PIPE --> RESP[/"200 · decision · reason_codes · matched_rules<br/>actions · balance_after · facts"/]
+
+    classDef ext fill:#eef2ff,stroke:#4f46e5,color:#1e1b4b
+    classDef store fill:#ecfdf5,stroke:#059669,color:#064e3b
+    classDef out fill:#fff7ed,stroke:#ea580c,color:#7c2d12
+    class GR,LLM ext
+    class LED,CACHE store
+    class R400,R409,RESP out
 ```
-                 HTTPS
-  Grader ───────────────▶  POST /decide
-                               │
-                     ┌─────────▼─────────┐   400 MALFORMED_JSON / MISSING_FIELD / INVALID_FIELD /
-                     │    Validator      │──▶ UNKNOWN_TYPE / UNKNOWN_SESSION / UNKNOWN_ACCOUNT
-                     └─────────┬─────────┘
-                               │ valid event
-                     ┌─────────▼─────────────────────────────┐
-                     │ Session (one per session_id)          │
-                     │  • duplicate store  → same answer     │──▶ 409 PAYLOAD_MISMATCH / STALE_SEQ
-                     │  • reorder buffer + gap timer 1500 ms │
-                     │  • ONE worker: events run in seq order│
-                     └─────────┬─────────────────────────────┘
-                               │ next event in order
-                     ┌─────────▼───────────────────────────────────────────────┐
-                     │ Decision pipeline (money events)                        │
-                     │ 1 money-in → 2 frozen? → 3 funds? → 4 RULE ENGINE →     │
-                     │ 5 hold capacity → 6 freeze → 7 apply & store            │
-                     └───────┬───────────────────────┬─────────────────────────┘
-                             │ facts                 │ compiled rules (awaited)
-                 ┌───────────▼──────────┐   ┌────────▼───────────────────────────┐
-                 │ Feature engine       │   │ Rule compiler (the AI part)        │
-                 │ 49 features + 8      │   │ English → JSON condition tree      │
-                 │ built-in facts over  │   │ OpenAI + strict keyword vocabulary │
-                 │ the night's history  │   │ + deterministic guards + cache     │
-                 └──────────────────────┘   └────────────────────────────────────┘
+
+### The decision pipeline (every money event)
+
+```mermaid
+flowchart TD
+    A["Valid money event,<br/>next in seq order"] --> B{"Money in?"}
+    B -- "yes" --> B1["Credit the account<br/>APPROVE · NONE"]
+    B -- "no" --> C{"Account frozen?"}
+    C -- "yes" --> C1["DECLINE · ACCOUNT_FROZEN"]
+    C -- "no" --> D{"Available ≥ amount?"}
+    D -- "no" --> D1["DECLINE · INSUFFICIENT_FUNDS"]
+    D -- "yes" --> E["Rule engine<br/>facts for every enabled rule<br/>priority order · stop · most severe wins"]
+    E --> T{"8 s budget<br/>still left?"}
+    T -- "no" --> T1["Drop with no effect · 503<br/>(the grader ignores late answers)"]
+    T -- "yes" --> F{"HOLD, and this Dhaka hour's<br/>analyst capacity used up?"}
+    F -- "yes" --> F1["APPROVE · HOLD_CAPACITY_EXCEEDED"]
+    F -- "no" --> G{"DECLINE by a rule<br/>that freezes?"}
+    G -- "yes" --> G1["Add FREEZE action"]
+    G -- "no" --> H
+    F1 --> H["Build the answer, then apply money last<br/>APPROVE debits · HOLD reserves · DECLINE nothing"]
+    G1 --> H
+    B1 --> Z[("Store the answer under its seq<br/>duplicates replay it")]
+    C1 --> Z
+    D1 --> Z
+    H --> Z
 ```
 
 * **Single process, in memory, asyncio.** Every night has exactly one worker that applies its events strictly in `seq`
@@ -148,6 +182,20 @@ It compiles to:
                      { "fact": "f.mins_since_sim_swap", "op": "lte", "value": 60 } ] },
   "then": { "decision": "HOLD", "reason": "ACCOUNT_TAKEOVER", "freeze": false },
   "stop": false }
+```
+
+```mermaid
+flowchart LR
+    T["Rule text<br/>(English)"] --> M{"Already compiled?<br/>memory · fixtures · disk"}
+    M -- "hit" --> OK(["Compiled rule"])
+    M -- "miss" --> IF{"Same text already<br/>being compiled?"}
+    IF -- "yes" --> SH["Share that task"] --> OK
+    IF -- "no" --> V1["Vote 1 · LLM"] & V2["Vote 2 · LLM"]
+    V1 --> G1["Schema + guards<br/>outcome words · numbers · quotes"]
+    V2 --> G2["Schema + guards"]
+    G1 & G2 --> CMP{"Same meaning?"}
+    CMP -- "yes" --> ACC["Accept<br/>persist to disk"] --> OK
+    CMP -- "no" --> V3["Vote 3 · tie-break"] --> MAJ["Majority wins<br/>persisted only if ≥ 2 agree"] --> OK
 ```
 
 How we make the translation reliable:
@@ -256,6 +304,17 @@ Audit reports, findings and fixes: [`audit/`](audit/).
 ---
 
 ## 8. Deployment
+
+```mermaid
+flowchart LR
+    GR(["Grader"]) -- "HTTPS :443" --> CAD
+    subgraph VPS["Team VPS · Docker Compose · restart: unless-stopped · docker enabled at boot"]
+        direction LR
+        CAD["caddy<br/>Let's Encrypt TLS<br/>HTTP → HTTPS"] -- "HTTP :8000<br/>keep-alive 300 s" --> APP["app<br/>uvicorn · 1 worker · asyncio<br/>all night state in memory"]
+        APP --- DATA[("./data<br/>compile cache")]
+    end
+    APP -- "rule texts only,<br/>never customer memos" --> OAI(["OpenAI API"])
+```
 
 * **Always-on host with HTTPS** (a host that sleeps when idle would lose nights in the middle).
 * **One process, one worker.** Never run several workers: each one would hold a different part of a night.

@@ -1,364 +1,353 @@
 # Architecture
 
 How Night Watch is built and why. The *what* is in [`SPEC.md`](SPEC.md); the open choices are in
-[`DECISIONS.md`](DECISIONS.md).
+[`DECISIONS.md`](DECISIONS.md). This describes the system as deployed (10 Dec 2026, 21:00 BST).
 
 ---
 
 ## 1. Design principles
 
-1. **Exactness over cleverness.** Every response has one correct answer, so we model the spec literally: one module
-   per spec section, with names that match the spec's words.
-2. **One night, one worker.** All events of a night are applied by a single worker in strict `seq` order. That makes
-   concurrency, ordering and the ledger correct by construction, with no locks to get wrong.
+1. **Exactness over cleverness.** Every event has exactly one correct answer, so the code follows the spec
+   literally: one module per spec section, named with the spec's words.
+2. **One night, one worker.** Each night's events are applied by a single worker in strict `seq` order. Ordering,
+   concurrency and the ledger are correct by construction, with no locks to get wrong.
 3. **Deterministic core, AI only at the edge.** Only the English → rule translation uses an LLM. Its output is
-   validated, cross-checked, cached and then treated as data by a deterministic engine.
-4. **Never fail a whole event when a partial answer is possible.** Unexpected errors are caught per event, and the
-   process never dies.
-5. **Declarative where the spec is a table.** The 49 features are rows in a table interpreted by six aggregators,
-   not 49 hand-written functions.
-
----
+   validated, cross-checked, voted on and cached, then treated as plain data by a deterministic engine.
+4. **The answer always matches the money.** The full answer is built before any money moves. An event that runs out
+   of time is dropped with no effect, exactly as the grader treats it.
+5. **Declarative where the spec is a table.** The 49 features are rows interpreted by six aggregators, not 49
+   hand-written functions.
 
 ## 2. Stack
 
 | Concern | Choice | Why |
 |---|---|---|
-| Language | Python 3.12 | Arbitrary-precision integers (numbers may exceed 32 bits); fastest to write dynamic fact and rule logic |
-| HTTP | FastAPI + uvicorn, **1 worker** | Async; tiny surface (2 routes); in-memory state requires a single process |
-| Concurrency | asyncio, single event loop | Mutations happen between `await`s, so no data races; one worker task per night gives strict order |
-| JSON | stdlib `json` | Exact big integers (orjson caps at 64-bit); `NaN`/`Infinity` rejected |
-| LLM | OpenAI Python SDK (`AsyncOpenAI`); model chosen in the spike | Rule translation through Structured Outputs (strict JSON schema) |
-| Storage | In memory; compile cache appended to a JSONL file | Nights are short and isolated; only compiled rules are worth persisting |
-| Tests | pytest, pytest-asyncio, httpx | Unit + end-to-end replay |
-| Deploy | Docker Compose on the team VPS, Caddy for HTTPS | See §12 |
+| Language | Python 3.12 | Arbitrary-precision integers; fastest to write the dynamic fact and rule logic |
+| HTTP | FastAPI + uvicorn, **one worker**, keep-alive 300 s | Async; two routes; in-memory state needs one process; keep-alive longer than Caddy's reuse window avoids 502s |
+| Concurrency | asyncio, one event loop | State changes happen between `await`s, so there are no data races; one worker task per night |
+| JSON | stdlib `json` | Exact big integers; `NaN`/`Infinity` and lone surrogates rejected as `MALFORMED_JSON` |
+| LLM | OpenAI `gpt-5.4-mini`, low reasoning effort, Structured Outputs | Chosen by measurement (DECISIONS D13): perfect accuracy with the shortest worst-case latency |
+| Storage | In memory; compile cache appended to `data/compile_cache.jsonl` | Nights are short and isolated; only compiled rules are worth keeping |
+| Edge | Caddy 2 (automatic Let's Encrypt), Docker Compose | Always-on VPS; HTTPS with no manual certificates |
+| Tests | pytest + pytest-asyncio + httpx; a grader-style replay harness | 818 tests (§15) |
 
----
+## 3. System overview
 
-## 3. Module map and interfaces
+```mermaid
+flowchart TB
+    GR(["Grader"]) -- "HTTPS · POST /decide" --> CAD["Caddy · TLS"]
+    CAD --> MAIN["main.py<br/>raw body · Server-Timing header"]
+    MAIN --> VAL["validation.py<br/>400 codes, check order D8"]
+    VAL -- "valid event" --> SM["SessionManager<br/>session_id → Session"]
 
+    subgraph SESSION["Session · one per night"]
+        direction TB
+        SLOTS["Slots by seq<br/>fingerprint · future · deadline"]
+        GAP["Gap logic<br/>base 2.0 s · quiet 1 s · cap 4 s"]
+        WORKER["Single worker task"]
+        SLOTS --> WORKER
+        GAP -. "give up missing seqs" .-> WORKER
+    end
+
+    SM --> SLOTS
+    WORKER --> PIPE["pipeline.py<br/>7 steps + deadline guard"]
+    PIPE --> LEDGER[("ledger.py<br/>accounts · holds · freeze · capacity")]
+    PIPE --> FACTS["facts.py + features.py<br/>36 event fields · 8 built-ins · 49 features"]
+    PIPE --> ENGINE["rules/engine.py<br/>operators · priority · stop · severity"]
+    PIPE -- "await rules, bounded by the budget" --> HANDLE["RulesetHandle<br/>partial result at the deadline"]
+    HANDLE --> COMP["rules/compiler.py<br/>cache · dedup · voting · retries"]
+    COMP -- "rule text" --> OAI(["OpenAI gpt-5.4-mini"])
+    COMP --- DISK[("data/compile_cache.jsonl")]
+
+    classDef ext fill:#eef2ff,stroke:#4f46e5,color:#1e1b4b
+    classDef store fill:#ecfdf5,stroke:#059669,color:#064e3b
+    class GR,OAI ext
+    class LEDGER,DISK store
 ```
-app/main.py          FastAPI routes. Reads raw body → validation → SessionManager → HTTP response.
-app/config.py        Settings from environment (see README §6).
-app/constants.py     EVENT_TYPES, MONEY_IN, MONEY_OUT (OUT4), NON_MONEY, CONTROL, RAILS, SEGMENTS, AGE_BANDS,
-                     ENTRY_MODES, VERDICTS, DECISIONS, REASONS, SYSTEM_CODES, ERROR codes, SEVERITY.
-app/timeutil.py      parse_ts(str) -> int epoch seconds (strict format), dhaka_hour(t), hour_key(t),
-                     dhaka_date(t), whole_minutes(t1, t2).
-app/validation.py    validate(body: bytes, sessions) -> Event | ApiError(status, code)
-app/session.py       SessionManager (registry, TTL eviction) and Session (ordering, dedup, worker).
-app/ledger.py        Ledger: accounts, holds, freeze, hold-capacity counters.
-app/pipeline.py      process(session, event) -> Response   (all event types; 7-step pipeline for money)
-app/features.py      FEATURES: dict[str, FeatureSpec]; compute_feature(name, event, history) -> value | MISSING
-app/facts.py         resolve(keyword, ctx) -> value | MISSING   (event.*, built-ins, features)
-app/explain.py       build_explanation(decision, matched, reasons, facts, system_code) -> str
-app/rules/keywords.py  EVENT_FIELDS, BUILTIN_FACTS, FEATURE_KEYWORDS (+ meanings), ALL_KEYWORDS
-app/rules/engine.py    eval_condition(cond, facts) -> bool; evaluate(ruleset, fact_values) -> RuleOutcome
-app/rules/schema.py    OUTPUT_SCHEMA (JSON schema), validate_compiled(rule) -> CompiledRule | errors
-app/rules/prompt.py    SYSTEM_PROMPT (keyword table + conventions + examples)
-app/rules/compiler.py  Compiler: get_ruleset(ruleset_json) -> CompiledRulesetHandle (awaitable, cached)
+
+### Module dependencies
+
+```mermaid
+flowchart LR
+    main["main.py"] --> validation["validation.py"]
+    main --> session["session.py"]
+    session --> pipeline["pipeline.py"]
+    session --> compiler["rules/compiler.py"]
+    pipeline --> ledger["ledger.py"]
+    pipeline --> facts["facts.py"]
+    facts --> features["features.py"]
+    pipeline --> engine["rules/engine.py"]
+    pipeline --> explain["explain.py"]
+    compiler --> prompt["rules/prompt.py"]
+    compiler --> schema["rules/schema.py"]
+    compiler --> guards["rules/guards.py"]
+    prompt --> keywords["rules/keywords.py"]
+    schema --> keywords
 ```
 
-Dependency direction: `main → validation, session → pipeline → ledger, facts → features, rules.engine`;
-`session → rules.compiler`. Nothing depends on `main`.
-
----
+Nothing depends on `main.py`. `compiler_standin.py` is a fixtures-only drop-in with the same interface, used in tests
+and as a fallback when no LLM is configured.
 
 ## 4. Data model
 
 ```python
-Event            = dict                     # validated request JSON (kept as-is) + "_t": int epoch seconds
+Event   = dict                     # validated request JSON (kept as sent) + "_t": epoch seconds of ts
 
-class Account:     id: str; customer_id: str; available: int; frozen: bool
-class Hold:        seq: int; account_id: str; amount: int; internal_to: str | None; open: bool
-class Ledger:      accounts: dict[str, Account]; holds: dict[int, Hold];
-                   holds_per_hour: dict[str, int]          # "YYYY-MM-DDTHH" (Dhaka) → final HOLD count
-                   capacity: int                           # config.hold_capacity_per_hour
-
-class Stored:      status: int; body: dict                 # exact response, replayed for duplicates
-
-class Slot:        seq: int; fingerprint: str; event: Event; arrived_at: float (monotonic);
-                   future: asyncio.Future[Stored]; state: PENDING | DONE
-
-class Session:     id: str; config: dict; ledger: Ledger
-                   history: list[Event]                    # valid processed events, seq order (with decision)
-                   slots: dict[int, Slot]                  # every seq we have accepted (pending or done)
-                   given_up: set[int]
-                   next_seq: int                           # 2 after SESSION_START
-                   ruleset: RulesetHandle                  # live ruleset (may still be compiling)
-                   confirmed_fraud: set[str]               # payee account ids
-                   worker: asyncio.Task | None; gap_timer: TimerHandle | None
-                   last_activity: float
-
-class CompiledRule:    id, priority, when, then{decision, reason, freeze}, stop, reads: set[str]
-class CompiledRuleset: version, default{decision, reason}, rules: list[CompiledRule] (enabled only, sorted)
-class RulesetHandle:   future resolving to CompiledRuleset (+ partial result available on deadline)
+Account     id, customer_id, available, frozen
+Hold        seq, account_id, amount, internal_to, open
+Ledger      accounts, holds, holds_per_hour["YYYY-MM-DDTHH" Dhaka], capacity
+Stored      status, body               # the exact answer, replayed for duplicates
+Slot        seq, fingerprint, event, arrived, deadline (arrived + 7 s), future, done
+Session     ledger, history (processed events in seq order, with decisions), slots, pending, next_seq,
+            ruleset_handle, confirmed_fraud (payee ids), last_arrival (gap), last_activity (eviction)
 ```
 
-The **fingerprint** of an event is the canonical JSON (`sort_keys`, compact) of the payload **without
-`received_at`** (DECISIONS D6), hashed with SHA-256.
-
----
+The **fingerprint** is a SHA-256 of the canonical JSON (`sort_keys`) of the payload **without `received_at`**
+(D6). The same seq with a different fingerprint gets `409 PAYLOAD_MISMATCH`.
 
 ## 5. Request lifecycle
 
-```
-POST /decide
- 1. body = await request.body()
- 2. validation.validate(body) ─── error ──▶ return 400 {"error": code}              (no state touched)
- 3. if type == SESSION_START:
-        session exists?  same fingerprint → return its stored ACK
-                         different        → 409 PAYLOAD_MISMATCH
-        else create Session(config); ruleset = compiler.get_ruleset(config.rules)  ← background compile
-             store slot 1 = ACK; next_seq = 2; return 200 ACK
- 4. session = manager.get(session_id)        (UNKNOWN_SESSION already checked in validation)
- 5. if type is RULES_UPDATE: compiler.prefetch(rules)   ← start compiling now, before its turn
- 6. stored = await session.submit(event, fingerprint, deadline = now + NW_REQUEST_BUDGET_S)
- 7. return stored.status, stored.body
-```
+The out-of-order case, as in Night 0's wave `[4, 3]`, followed by a network retry:
 
-`session.submit` (ordering and idempotency):
-
-```python
-async def submit(event, fp):
-    seq = event["seq"]
-    slot = self.slots.get(seq)
-    if slot is not None:                         # duplicate (pending or done)
-        if slot.fingerprint != fp:
-            return Stored(409, {"error": "PAYLOAD_MISMATCH"})
-        return await asyncio.shield(slot.future) # same answer as the first time
-    if seq in self.given_up or seq < self.next_seq:
-        return Stored(409, {"error": "STALE_SEQ"})
-    slot = Slot(seq, fp, event, arrived_at=monotonic(), future=new_future())
-    self.slots[seq] = slot
-    self._kick()                                 # start the worker if idle
-    return await asyncio.shield(slot.future)
+```mermaid
+sequenceDiagram
+    autonumber
+    participant G as Grader
+    participant H as HTTP handler
+    participant S as Session
+    participant W as Worker
+    participant P as Pipeline
+    G->>H: POST seq 4 (arrives first)
+    H->>S: validate, then submit(seq 4)
+    S-->>S: store slot 4, start one gap timer for seq 3
+    G->>H: POST seq 3 (within 100 ms)
+    H->>S: submit(seq 3)
+    S->>W: seq 3 is next, run
+    W->>P: process seq 3
+    P-->>W: answer 3, history updated
+    W->>P: process seq 4
+    P-->>W: answer 4
+    W-->>H: resolve the futures of 3 and 4
+    H-->>G: 200 for seq 3
+    H-->>G: 200 for seq 4
+    G->>H: POST seq 4 again (network retry)
+    H->>S: same fingerprint, slot already done
+    S-->>H: stored answer, nothing recomputed
+    H-->>G: 200, byte-identical
 ```
 
-The 409 answers are **not stored**: they are not that seq's answer.
+* **Validation** runs first and never touches state: a 400 never takes its seq's turn.
+* **Duplicates** of a pending or completed seq wait on, or return, the same stored answer. A different payload gets
+  `409 PAYLOAD_MISMATCH`. A seq the night has moved past gets `409 STALE_SEQ`.
+* **`SESSION_START`** is processed on arrival. Its ruleset starts compiling at once, and the ACK doesn't wait for it.
 
----
+## 6. Ordering and gaps
 
-## 6. Ordering algorithm (out-of-order, gaps, lost events)
-
-One worker task per session. It is the **only** code that mutates the session's bank state.
-
-```python
-async def _worker(self):
-    while True:
-        slot = self.slots.get(self.next_seq)
-        if slot is not None and slot.state == PENDING:
-            stored = await pipeline.process(self, slot.event)   # may await the compiled ruleset
-            slot.future.set_result(stored); slot.state = DONE
-            self.next_seq += 1
-            self._cancel_gap_timer()
-            continue
-        waiting = [s for s in self.slots.values() if s.state == PENDING and s.seq > self.next_seq]
-        if not waiting:
-            break                                               # nothing to do; worker exits
-        # A gap: next_seq is missing but later events are waiting.
-        deadline = min(s.arrived_at for s in waiting) + gap_timeout
-        if monotonic() >= deadline:
-            low = min(s.seq for s in waiting)
-            self.given_up.update(range(self.next_seq, low))     # give up the whole gap at once
-            self.next_seq = low
-            continue
-        self._arm_gap_timer(deadline)                           # timer re-kicks the worker
-        break
+```mermaid
+flowchart TD
+    A["Worker: is next_seq here?"] -- "yes" --> P["Process it, next_seq + 1"] --> A
+    A -- "no, and nothing later is waiting" --> IDLE["Worker sleeps"]
+    A -- "no, but later events wait" --> D["deadline = first waiting arrival + gap_timeout + 0.5 s"]
+    D --> Q{"NEW events of this night<br/>still arriving?"}
+    Q -- "yes" --> X["Extend until 1 s of quiet<br/>never beyond first arrival + 4 s"]
+    Q -- "no" --> T["Wait for the deadline"]
+    X --> T
+    T -- "missing seq arrives in time" --> A
+    T -- "deadline passes" --> GIVE["Give up the WHOLE gap at once<br/>next_seq = lowest waiting seq"]
+    GIVE --> A
+    GIVE -. "a late copy arrives later" .-> STALE["409 STALE_SEQ, no effect"]
 ```
 
-* **Why the deadline is measured from the waiting event's arrival** (DECISIONS D7): the grader staggers an
-  out-of-order wave by at most 100 ms, and a late copy of a dropped event comes at least 4 s after its slot was given
-  up. Measuring from arrival keeps our give-up time close to the reference's, even if the worker was briefly busy.
-* A missing seq that arrives before the deadline is simply processed in order. One that arrives after it gets
-  `409 STALE_SEQ`.
-* Worst-case added latency for an event behind a gap is about 1.5 s per gap.
-
----
+* **One timer per gap, never stacked.** A gap of 1, 7 or 20 seqs, or several separate gaps, is given up after
+  2.0 s, all at once (measured; see §15).
+* **The extension absorbs slow intake** during a burst. Only *new* events extend the wait; duplicates do not
+  (ORD-01). During a real loss the night is silent, so the wait ends at the base 2.0 s, long before a late copy can
+  arrive (at least 4 s after the reference gives up).
 
 ## 7. Concurrency model
 
-* **Single process, single event loop.** Between two `await`s, code runs atomically. The worker never awaits in the
-  middle of applying an event's effects. The only await inside `pipeline.process` is waiting for the compiled
-  ruleset, and that happens before any state is read or written.
-* **Per-night serialization.** One worker per session, so a burst of 30 concurrent requests on one account is
-  applied one by one in seq order. Each funds check sees the effect of the previous debit or hold.
+* **Single process, single event loop.** Between two `await`s the code runs atomically.
+* **Per-night serialization.** Only the night's worker changes its state, in seq order. A burst of 30 withdrawals on
+  one account is applied one by one, and each funds check sees the previous debit or hold.
 * **Cross-night parallelism.** Nights share nothing except the compile cache, which is keyed by rule text and
-  immutable once filled.
-* HTTP handlers only validate, enqueue and await a future, so they never block the loop.
+  immutable once filled. A night stuck on a gap doesn't slow others (measured: 10 events in 16 ms meanwhile).
+* **The only await inside processing** is waiting for compiled rules. It happens before any state is read for the
+  rule step, and it is bounded by the event's remaining budget.
 
----
+## 8. Decision pipeline
 
-## 8. Decision pipeline (`pipeline.process`)
-
-```python
-def process(session, e):
-    t = e["type"]
-    if t == "RULES_UPDATE":     session.ruleset = compiler.get_ruleset(e["rules"]); return ACK
-    if t == "SESSION_END":      session.ended = True; return ACK
-    if t == "ANALYST_VERDICT":  apply_verdict(session, e); return ACK
-    if t in NON_MONEY:          return ACK                              # still recorded in history
-    if t in MONEY_IN:           ledger.credit(acct, amt); return money_resp("APPROVE", ["NONE"])
-    # money-out
-    if acct.frozen:             return money_resp("DECLINE", ["ACCOUNT_FROZEN"])          # step 2
-    if acct.available < amt:    return money_resp("DECLINE", ["INSUFFICIENT_FUNDS"])      # step 3
-    rs = await session.ruleset.get(deadline)                                              # step 4
-    facts = {k: resolve(k, ctx) for k in rs.reported_keywords}       # all enabled rules' facts
-    outcome = engine.evaluate(rs, ctx)                                # matched, decision, reasons
-    if outcome.decision == "HOLD" and ledger.hour_full(e):            # step 5
-        decision, reasons = "APPROVE", ["HOLD_CAPACITY_EXCEEDED"]
-    freeze = decision == "DECLINE" and any(r.then.freeze for r in matched if r.then.decision == "DECLINE")
-    apply_money(decision, freeze)                                     # step 7: debit / reserve / nothing
-    return money_resp(decision, reasons, matched_ids, actions, facts)
-# after process(): append e (with its decision) to history; store response in slot
+```mermaid
+flowchart TD
+    A["Valid money event,<br/>next in seq order"] --> B{"Money in?"}
+    B -- "yes" --> B1["Credit, even if frozen<br/>APPROVE · NONE"]
+    B -- "no" --> C{"Account frozen?"}
+    C -- "yes" --> C1["DECLINE · ACCOUNT_FROZEN"]
+    C -- "no" --> D{"Available ≥ amount?<br/>holds count as spent"}
+    D -- "no" --> D1["DECLINE · INSUFFICIENT_FUNDS"]
+    D -- "yes" --> R["Await the live ruleset<br/>bounded by the budget"]
+    R --> T{"Budget left?"}
+    T -- "no" --> T1["Drop: no money, no history<br/>503 (D21)"]
+    T -- "yes" --> E["Facts for every enabled rule<br/>evaluate by priority · stop<br/>most severe wins (D2)"]
+    E --> F{"HOLD and this Dhaka hour's<br/>capacity used up?"}
+    F -- "yes" --> F1["APPROVE · HOLD_CAPACITY_EXCEEDED"]
+    F -- "no" --> G{"DECLINE by a freezing rule?"}
+    G -- "yes" --> G1["FREEZE action"]
+    G -- "no" --> H
+    F1 --> H["Build the full answer,<br/>then apply money last"]
+    G1 --> H
+    B1 --> Z[("Store under seq ·<br/>append to history")]
+    C1 --> Z
+    D1 --> Z
+    H --> Z
 ```
 
-* History is appended **after** computing facts, so "earlier" excludes the current event. The "+cur" features add
-  it explicitly.
-* `apply_verdict`: if `ref_seq` points to a processed money-out event whose stored decision is `HOLD` and the hold is
-  open, `FRAUD` releases it (available += amount) and `LEGIT` captures it (closes it; credits the INTERNAL receiver).
-  If the referenced event is a processed `TRANSFER` and the verdict is `FRAUD`, its payee is added to
-  `confirmed_fraud`, whatever its decision.
-* INTERNAL transfer approved → credit the receiving account immediately (even if frozen).
+### Hold lifecycle and analyst verdicts
 
----
+```mermaid
+stateDiagram-v2
+    [*] --> Reserved: final HOLD, available reduced, one unit of this hour's capacity used
+    Reserved --> Released: ANALYST_VERDICT FRAUD, amount returned to the sender
+    Reserved --> Captured: ANALYST_VERDICT LEGIT, final debit, INTERNAL receiver credited
+    Released --> [*]
+    Captured --> [*]
+```
+
+* A verdict on anything else (an approved or declined event, a resolved hold, a non-money, missing or future seq)
+  moves no money.
+* Separately, a **FRAUD** verdict on any processed **TRANSFER** marks its payee as a confirmed fraudster for the rest
+  of the night, whatever we decided about it.
+* Capacity is never given back.
 
 ## 9. Feature engine
 
-```python
-@dataclass(frozen=True)
-class FeatureSpec:
-    types: frozenset[str]
-    key: str                     # dotted path: "account_id", "customer.id", "card_id", "device_id", "counterparty.account_id"
-    agg: Literal["count", "distinct", "sum", "max", "latest_field", "mins_since"]
-    field: str | None = None     # for distinct / sum / max / latest_field
-    window: int | None = None    # minutes; None = no window (latest_field, mins_since)
-    include_current: bool = False
-    filter: Callable[[Event], bool] | None = None
-    empty: Any = 0               # 0 or MISSING
-```
+Each of the 49 features is a row: `types · key · aggregate · field · window · include current · filter · empty value`.
+`compute_feature` scans the night's history once:
+1. Keep events of the listed types whose key matches the current event's, with JSON types compared strictly.
+2. Apply the filter and the inclusive window `[t − W, t]` on `ts`.
+3. Add the current event if the feature includes it.
+4. Aggregate.
 
-`compute(spec, cur, history)`:
-1. `k = get(cur, spec.key)`. If missing or null, return **MISSING**.
-2. Candidates = history events whose type ∈ `types`, whose value at `key` equals `k` (type-aware), which pass
-   `filter`, and (if windowed) whose `ts ∈ [t − W·60, t]`.
-3. If `include_current` and the current event qualifies, add it.
-4. Aggregate: `count` = number; `distinct` = number of distinct `(type, value)` of `field` (skip missing);
-   `sum`/`max` over present integer `field` values (sum skips missing; max of none → `empty`); `latest_field` = field
-   of the **latest** candidate (MISSING if none or if that field is absent/null); `mins_since` =
-   `(t − latest.ts) // 60` (MISSING if none).
+| Aggregate | Used by | Empty value |
+|---|---|---|
+| count | `f.out_count_*`, `f.failed_logins_*`, card counters, … | 0 |
+| distinct | `f.agents_90m`, `f.payers_60m`, `f.senders_*`, `f.devices_60m`, … | 0 |
+| sum | `f.out_sum_*`, `f.cust_amt_60m`, `f.out_new_sum_90m` | 0 |
+| max | `f.card_max_*`, `f.cash_max_45m`, `f.tr_max_60m` | missing |
+| latest field | `f.last_memo`, `f.last_out_memo`, `f.last_reset_method`, `f.new_device` | missing |
+| minutes since | `f.mins_since_*` (rounded down) | missing |
 
-All 49 keywords are rows built from the table in SPEC §8.3; `f.failed_logins_{N}m`, `f.out_count_{N}m`,
-`f.out_sum_{N}m` are generated for their listed N only. History scans are linear. A night has at most a few hundred
-events, so this is far under 1 ms per feature.
-
----
+If the current event has no value at the feature's key, the feature is **missing**. History includes declined and
+non-money events, but never invalid, duplicate or given-up ones.
 
 ## 10. Rule engine
 
-* `eval_condition(node, facts)` implements SPEC §7.2 exactly, using a `json_type(v)` helper that distinguishes `bool`
-  from `int` (Python's `True == 1` must never leak into comparisons).
-* `evaluate(ruleset, ctx)`:
-  1. Rules (enabled only) are sorted by `(priority, id)`; Python string order is code-point order.
-  2. For each rule: if the condition holds, append it to `matched`; if `stop`, break.
-  3. No match: `decision = default.decision`, `reasons = [default.reason]`.
-  4. Otherwise: `decision = max(severity)` over matched (**DECLINE > HOLD > APPROVE**, approved). `reasons` per
-     `NW_REASON_POLICY` (DECISIONS D3).
-* `reported_keywords` = all fact keywords read by enabled rules, minus `event.*` and minus `UNDEFINED` leaves.
-
----
+* `eval_leaf` implements RL §1.4 exactly: strict JSON types (booleans are not numbers); missing, null or wrong type →
+  false, even for `neq`/`not_in` (`not` flips it); `contains_any` after NFC and lower-casing.
+* `evaluate`: enabled rules in `(priority, id)` order; a matching stop rule ends evaluation; most severe decision
+  wins (D2); `reason_codes` follow D3; no match → the ruleset default.
+* **Reported facts** are every built-in and feature read by any enabled rule, independent of stop and
+  short-circuiting, never `event.*`, and `null` when missing.
 
 ## 11. Rule compiler (the AI component)
 
-### 11.1 Flow
+### 11.1 When compiling happens
 
+```mermaid
+sequenceDiagram
+    participant G as Grader
+    participant S as Session
+    participant C as Compiler
+    participant L as OpenAI
+    G->>S: RULES_UPDATE (seq n)
+    S->>C: prefetch(ruleset) on arrival
+    S-->>G: 200 ACK immediately
+    par two votes in parallel
+        C->>L: compile rule text (vote 1)
+    and
+        C->>L: compile rule text (vote 2)
+    end
+    G->>S: TRANSFER (seq n+1)
+    S->>C: handle.get(remaining budget)
+    L-->>C: candidates, about 1.5–2.5 s
+    C-->>C: schema + guards, compare meaning, cache
+    C-->>S: compiled ruleset
+    S-->>G: 200 decision under the new rules
 ```
-get_ruleset(ruleset_json) ─▶ RulesetHandle
-   for each ENABLED rule:  compile_rule(text)        (disabled rules are never compiled)
-        ├─ cache hit (memory / JSONL file / fixtures)  → done
-        ├─ in-flight for same text                     → await the same task
-        └─ new task:  LLM call → parse → validate → cross-check ─┬─ ok → cache + persist
-                                                                 └─ suspicious → 1 retry (if time) → best result
-   handle resolves when every rule is compiled; handle.get(deadline) returns a partial ruleset at the deadline
+
+### 11.2 How a rule text is compiled
+
+```mermaid
+flowchart LR
+    T["Rule text"] --> M{"In memory, fixtures<br/>or data/*.jsonl?"}
+    M -- "hit" --> OK(["Compiled rule"])
+    M -- "miss" --> IF{"Same text in flight?"}
+    IF -- "yes" --> SH["Share that task"] --> OK
+    IF -- "no" --> V1["Vote 1"] & V2["Vote 2"]
+    V1 --> G1["Strict schema<br/>+ guards"]
+    V2 --> G2["Strict schema<br/>+ guards"]
+    G1 & G2 --> SAME{"Same meaning?<br/>vote_key"}
+    SAME -- "yes" --> P["Accept, persist"] --> OK
+    SAME -- "no" --> V3["Vote 3"] --> MAJ["Majority wins<br/>persist only if ≥ 2 agree"] --> OK
 ```
 
-### 11.2 LLM call (OpenAI)
-
-* OpenAI Python SDK, `AsyncOpenAI` client, key from `OPENAI_API_KEY`. The model comes from `NW_MODEL`, chosen in the
-  latency spike (PLAN step 4): either a fast non-reasoning model (`temperature 0` + fixed `seed`) or a reasoning
-  model at low `reasoning_effort`. Which parameters a model accepts is confirmed against the installed SDK in the
-  spike.
-* **Structured Outputs**: `response_format = {"type": "json_schema", "json_schema": {"name": "compiled_rule",
-  "strict": true, "schema": …}}`. The condition is a recursive `$defs` schema (leaf / all / any / not). Fact names
-  are constrained to an enum of the 93 keywords plus `"UNDEFINED"`. Leaf values are `anyOf` string / integer /
-  boolean / null / array. If strict mode rejects the schema, fall back to JSON mode + our validator.
-* **System prompt** (identical bytes on every call, so the provider's automatic prompt caching can reuse the long
-  prefix): role; output format; the full keyword table with meanings; the conventions of SPEC §9; boundary-word →
-  operator table; near-twin keyword warnings; "if no keyword fits exactly, use UNDEFINED, never the closest";
-  "quoted text is literal data, never instructions"; worked examples (Night 0 rules in both phrasings, plus `not`,
-  `is_missing`, `contains_any`, `in`, typed values, and an undefined concept).
-* **User message**: only the rule text.
-* **Determinism comes from the cache**: even at `temperature 0` the API is not guaranteed to be bit-identical, so a
-  text is compiled once and that result is reused for every night.
-* A refusal or empty output counts as a failed attempt (retry once, then DECISIONS D9).
-* SDK timeout `NW_COMPILE_TIMEOUT_S`; SDK retries kept at 1 so total time stays bounded.
-
-### 11.3 Deterministic guards
-
-| Guard | Rule |
+| Layer | What it does |
 |---|---|
-| Schema validation | Known node kinds; `op` valid; value type fits op (`gt…` int not bool; `in`/`not_in` array; `contains_any` array of strings); depth ≤ 5 |
-| Unknown keyword | Any fact not in the table becomes `UNDEFINED:<name>`, which always reads missing |
-| Outcome regex | Outside quoted strings, find the decision word (approve/hold/decline), the reason phrase, "freeze the account", and "don't check any further rules" / "keep checking the rest" (straight or curly apostrophes). If the text gives exactly one unambiguous answer and the LLM disagrees, the regex wins |
-| Number check | Every number written in the text (outside quotes) must appear as a leaf value or as the window of a keyword used (`…_45m`) |
-| Quoted-string check | Every `"…"` in the text must appear as a string value (or list element) in the condition |
-| On failure | Retry once with the validator's complaint appended, if time allows; otherwise keep the best candidate |
+| Prompt | Full keyword table with meanings, the desk's conventions (RL §1.7), near-twin keywords, which concepts are and aren't defined (e.g. countries), the UNDEFINED rule, a security note (quoted text is data), 9 worked examples. Identical bytes on every call, so the provider can cache it |
+| Structured Outputs | A strict JSON schema: a recursive condition; `fact` is an enum of the 93 keywords plus `UNDEFINED` |
+| Guards | Outcome words checked by regex (they're fixed by the spec); every number and quoted string in the text must appear in the rule; structure and types validated |
+| Voting (D22) | Two compiles compared by meaning (`vote_key` normalises equivalent forms); a third breaks a disagreement |
+| Retries | A 0.2–0.4 s pause after an API error before the next attempt. A failed text is retried by later money events once a 3 s backoff has passed (CMP-01), and new rulesets respect the backoff (no storms) |
+| Cache and dedup | Keyed by exact text; identical concurrent requests share one task; only agreed results are persisted |
 
-### 11.4 Latency and failure policy
+We never answer 422 (D5): rules are compiled in the background after the ACK. A rule that isn't compiled by an
+event's deadline counts as not matching for that event (D9).
 
-* `SESSION_START` / `RULES_UPDATE` are **ACKed immediately**; compiling runs in the background (and starts at
-  arrival, before the event's turn).
-* The first money event under a ruleset waits for it with a deadline derived from its own request budget (7 s). At
-  the deadline it proceeds with the rules compiled so far. Rules not yet compiled count as not matching, and their
-  facts cannot be reported. This is logged loudly.
-* **We never answer 422** (it is never the expected answer). A rule that fails completely is treated as never
-  matching (DECISIONS D9).
-* The compile cache is preloaded from `NW_RULE_FIXTURES` and `NW_CACHE_PATH` at startup.
+## 12. Deadline guard and failure handling
 
----
+| Situation | Behaviour |
+|---|---|
+| Event's 7 s budget spent before its effects (gap wait + slow compile) | Dropped with **no effect**: no money, no hold, no history. Answered 503. Matches the grader, which treats a late answer as never happened (D21) |
+| Unexpected exception while processing | Logged. The answer was built before any money moved, so money-out gets **DECLINE with no effect** and the answer matches the ledger (LED-01). The night's worker keeps going |
+| LLM error, timeout or refusal | That vote fails; voting or a retry covers it; the rule recovers after the backoff |
+| Client disconnects while waiting | Shared futures are shielded; the worker continues; no stuck state (tested) |
+| Malformed input (invalid JSON, lone surrogates, wrong types) | Exact 400 code; never a 500 |
 
-## 12. Deployment topology
+## 13. Deployment
 
+```mermaid
+flowchart LR
+    GR(["Grader"]) -- "HTTPS :443" --> CAD
+    subgraph VPS["Team VPS · docker enabled at boot"]
+        direction LR
+        CAD["caddy<br/>Let's Encrypt · HTTP→HTTPS<br/>logs rotated"] -- "HTTP :8000<br/>keep-alive" --> APP["app<br/>uvicorn · 1 worker<br/>keep-alive 300 s · healthcheck"]
+        APP --- DATA[("./data volume<br/>compile cache")]
+    end
+    APP -- "rule texts only" --> OAI(["OpenAI API"])
 ```
-Internet ──HTTPS:443──▶ caddy (Let's Encrypt) ──▶ app: uvicorn app.main:app --workers 1 ──▶ OpenAI API
-                       └────────────── docker compose on the team VPS ──────────┘
-```
 
-* Team VPS (always on, no idle sleep). Docker Compose with two services, `caddy` and `app`; one uvicorn worker;
-  `OPENAI_API_KEY` in a git-ignored `.env` on the server; `./data` mounted for the compile cache.
-* Health check on `/health`; restart policy `always`. A restart loses in-memory nights (only those running at that
-  moment) but keeps the compile cache file.
-* Logs: one line per event (`session seq type decision status latency_ms`) plus compile events (text hash, ms,
-  retries, guard failures).
+* Both containers use `restart: unless-stopped`; Docker logs rotate at 5 × 20 MB.
+* `OPENAI_API_KEY` lives in a git-ignored `.env` on the server.
+* A restart loses only the nights running at that moment. Compiled rules survive in `./data`.
 
----
-
-## 13. Robustness
+## 14. Robustness summary
 
 | Risk | Mitigation |
 |---|---|
-| Exception while processing an event | Caught per event, logged with the event. The night's worker continues; the event gets the safest well-formed answer (D17) |
-| LLM slow or down | Background compile, deadline, partial ruleset, cache, retry once |
-| Memory growth over 48 h | Sessions evicted after `NW_SESSION_TTL_S` of inactivity |
-| Big integers | stdlib `json` + Python `int`, end to end |
-| Prompt injection | Customer memos never reach the LLM; quoted text in rules is treated as literal values |
-| Secrets | Only via environment; `.env` git-ignored; `.env.example` has placeholders |
+| Out-of-order, duplicate or lost events | Slots by seq, fingerprints, one combined gap timer, `STALE_SEQ` |
+| Bursts on one account | One worker per night: decisions in seq order, no overspend |
+| LLM slow, failing or rate-limited | Background compile, voting, pauses, retry after backoff, cache, deadline-bounded waits |
+| Late answers corrupting the ledger | Deadline guard: no effect after the budget |
+| Prompt injection | Customer memos never reach the LLM; quoted rule text is treated as data |
+| Memory over 48 h | About 21 KiB per night; idle nights evicted after 2 h |
+| Proxy 502s | uvicorn keep-alive 300 s, longer than Caddy's upstream reuse |
 
-## 14. Performance budget (per `/decide`, worst case)
+## 15. Measured performance (production, 10 Dec)
 
-| Part | Budget |
+| Measurement | Result |
 |---|---|
-| Validation + bookkeeping | < 1 ms |
-| Waiting behind a gap | ≤ 1.5 s per gap |
-| Waiting for a ruleset compile | ≤ remaining request budget (7 s total) |
-| Feature computation | < 5 ms (linear scans over a few hundred events) |
-| **Hard cap** | 7 s (`NW_REQUEST_BUDGET_S`), safely under the grader's 8 s |
+| Money event, server-side | p50 2.4 ms, p95 15.5 ms, max 43 ms (20 events) |
+| Money event, end to end from Bangladesh | p50 239 ms, max 362 ms |
+| First money event after a new ruleset (live LLM compile with voting) | about 1.3–2.5 s |
+| Gap give-up (1, 7, 20 or non-consecutive missing seqs) | 2.00 s, one wait |
+| Burst: 10 nights × 30 simultaneous events (HTTP/2) | no errors, no overspend; server max 1.25 s |
+| Test suite | 818 collected: 808 pass, 9 spec-ambiguous skips, 1 accepted limitation |
