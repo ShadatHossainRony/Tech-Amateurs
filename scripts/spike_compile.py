@@ -78,7 +78,7 @@ async def run_model(model: str, runs: int, effort: str | None) -> dict:
                 exact += 1
             else:
                 mismatches.append(f"run{r} text{i}: {schema.canonical(res.compiled)}")
-    return {"model": model, "effort": effort if comp._is_reasoning() else "-", "kind":
+    return {"model": model, "effort": comp.settings.reasoning_effort if comp._is_reasoning() else "-", "kind":
             "reasoning" if comp._is_reasoning() else "chat", "exact": exact, "total": total, "fails": fails,
             "retries": retries, "guard_left": guard_left, "overrides": overrides,
             "p50": pct(lat, 50), "p95": pct(lat, 95), "max": max(lat) if lat else float("nan"),
