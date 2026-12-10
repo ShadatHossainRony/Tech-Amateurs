@@ -1,9 +1,0 @@
-{
-  "session_id": "__SID__",
-  "seq": 7,
-  "type": "ANALYST_VERDICT",
-  "ts": "2026-12-10T23:15:00+06:00",
-  "received_at": "2026-12-10T23:15:02+06:00",
-  "ref_seq": 6,
-  "verdict": "FRAUD"
-}

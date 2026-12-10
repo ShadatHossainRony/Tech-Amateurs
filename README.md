@@ -3,7 +3,7 @@
 **BYTE CITY AI Hackathon · RUET CSE Fest 2K27 · Mission 01 (online preliminary)**
 
 > **Live at https://tech-amateurs.shadathossainrony.dev**: deployed, audited and verified in production
-> (10 Dec 2026). Test results: §7. Video walkthrough: [`demo/VIDEO_DEMO.md`](demo/VIDEO_DEMO.md).
+> (10 Dec 2026). Test results: §7.
 
 ---
 
@@ -298,7 +298,7 @@ python -m scripts.load_test --base-url ...  # concurrent nights + 30-request bur
 | Gap handling | One combined wait: 1, 7, 20 or non-consecutive missing seqs given up after 2.0 s |
 | Production latency (20 sequential money events) | client p50 239 ms; server p50 2.4 ms, max 43 ms |
 | Production bursts (HTTP/2) | up to 10 nights × 30 simultaneous events: no errors, no overspend, slowest 2.0 s end to end |
-| Video demo rehearsal (`demo/rehearse.sh`) on production | 26/26 checks |
+| End-to-end demo scenario on production (fraud story, freeze, rules update, rush hour, lost event) | 26/26 checks |
 
 Audit reports, findings and fixes: [`audit/`](audit/).
 
@@ -362,7 +362,6 @@ tests/
 scripts/            load test, helpers
 docs/               SPEC, ARCHITECTURE, PLAN, DECISIONS, BRIEF_RULE_COMPILER, COMPILER
 audit/              audit tracker, findings, rule coverage matrix, performance and deployment reports
-demo/               video demo guide, cheat sheet, setup.sh, rehearse.sh, payloads
 tests/audit/        the six independent audit suites
 tests/live/         live-LLM end-to-end nights and hard compiler cases
 tests/nights/       synthetic nights with hand-derived expected answers

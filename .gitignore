@@ -13,3 +13,6 @@ problem_set/
 *.zip
 
 .DS_Store
+
+# Video recording material (kept locally, not part of the submission)
+demo/
