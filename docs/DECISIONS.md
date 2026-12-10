@@ -17,7 +17,7 @@ Every choice that the spec does not dictate. **Status:** ✅ approved by the tea
 | D10 | A `default` decision of HOLD (no rule matched) also uses hold capacity (step 5) | 🟡 | Step 5 says "the decision is HOLD", without restricting it to rules | Only rule HOLDs count | — |
 | D11 | A FRAUD verdict whose `ref_seq` was never processed (lost, given up, future) has no effect at all, not even payee marking | 🟡 | We never saw that transfer, so we cannot know its payee | — | — |
 | D12 | Undefined concepts compile to a leaf with fact `UNDEFINED:<what it said>`, which always reads missing. Such names are **left out** of `facts` | 🟡 | Spec: "echo them as null or leave them out"; leaving out is simplest | Echo as `null` | — |
-| D13 | **LLM provider: OpenAI**, Structured Outputs with a strict JSON schema. The specific model is picked by the team from the spike's measured accuracy and latency table | ✅ provider 18:45 · ⏳ model (Step 4) | Team's choice | Anthropic Claude | `NW_MODEL`, `NW_REASONING_EFFORT`, `NW_TEMPERATURE` |
+| D13 | **LLM: OpenAI `gpt-5.4-mini`, reasoning effort `low`**, Structured Outputs with a strict JSON schema. Measured: Night 0 texts 15/15; 57-case corpus 57/57; 16 hard cases 15/16 (the miss is a semantically identical single-child `any`); p50 1.5–1.7 s, max 2.4 s. Live in Docker: 146/146 checks | ✅ 19:40 (team) | 100 % with the shortest worst-case latency, so a guard retry still fits the 8 s budget | gpt-5.5 / gpt-6-luna (also perfect, max ≈ 4.7 s); gpt-4.1 (fastest but mapped an undefined concept to a near keyword) | `NW_MODEL`, `NW_REASONING_EFFORT` |
 | D14 | **Hosting: the team's VPS.** Docker Compose (`app` + `caddy`), HTTPS via Caddy + Let's Encrypt, `restart: unless-stopped` | ✅ 18:45 · ⏳ domain | Always on, full control, no idle sleep | Railway, Fly.io, Render | — |
 | D15 | Organizer PDFs and zip are **not committed**; `Night_Watch_Night_0.json` is copied to `tests/fixtures/` | 🟡 | Avoid redistributing organizer documents; keep the practice night as a test | Commit everything | `.gitignore` |
 | D16 | stdlib `json` for parsing; `NaN`/`Infinity` constants are rejected as `MALFORMED_JSON` | 🟡 | Exact big integers; those constants are not valid JSON | orjson | — |
@@ -38,4 +38,5 @@ Every choice that the spec does not dictate. **Status:** ✅ approved by the tea
 |---|---|
 | 18:35 | D1, D2 approved by the team. Log created |
 | 18:45 | D13 provider = OpenAI; D14 hosting = team VPS; D20 repo owner and video. Docs updated to match |
+| 19:40 | D13: model = gpt-5.4-mini (low effort) after the spike, the 57-case eval and the 16 hard cases |
 | 19:20 | D7: added a 500 ms grace (`NW_GAP_GRACE_MS`) after the load test showed request intake can lag under heavy concurrency |

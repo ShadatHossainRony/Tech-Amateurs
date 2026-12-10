@@ -16,7 +16,7 @@ A task is marked done only after its **verification** has actually passed.
 | T02 | 1 | Team decisions (stack ✅, combination ✅, OpenAI ✅, VPS ✅, repo/video ✅) | Critical | all | 10m | T01 | [x] |
 | T02b | 2 | README + docs (this plan), team review | Critical | all | 10m | T02 | [~] review |
 | T03 | 3 | Scaffold repo + `/health` deployed on HTTPS (VPS) | Must | uptime | 15m | T02 | [~] |
-| T04 | 4 | OpenAI latency/accuracy spike → team picks model *(compiler agent)* | Must | RE 14, Conseq 12 | 15m | `OPENAI_API_KEY` in `.env` | [!] needs key |
+| T04 | 4 | OpenAI latency/accuracy spike → team picks model *(compiler agent)* | Must | RE 14, Conseq 12 | 15m | `OPENAI_API_KEY` in `.env` | [x] |
 | T05 | 5 | Request validation (all 400 codes) | Must | Validation 7 | 20m | T03 | [x] |
 | T06 | 6 | Session: reorder, gap timer, duplicates, 409s, worker | Must | OOO 12, Idem 9, Conc 12, Iso 6 | 30m | T03 | [x] |
 | T07 | 7 | Ledger + decision pipeline + verdicts | Must | Ledger 10, Conseq 12 | 30m | T06 | [x] |
@@ -247,6 +247,7 @@ Checklist:
 | 18:40 | Plan created | — |
 | 18:45 | LLM provider → OpenAI; hosting → team VPS (Compose + Caddy); repo and video → team lead | Team decisions |
 | 18:50 | Step 3 local part done: scaffold + docs committed (`f13f0ca`) and pushed to `github.com/ShadatHossainRony/Tech-Amateurs` (remote uses SSH) | HTTPS push had no credentials; SSH key works |
+| 19:40 | Model chosen (gpt-5.4-mini, low). Live Docker tests with real LLM compiles: 146/146 checks; hard compiler set 15/16 (miss is equivalent) | T04 done |
 | 19:25 | Compiler branch merged into `feat/core-engine` (132 tests pass). Production-like run verified: prod deps only, Night 0 40/40, missing key fails safely, load test clean | Next: key in `.env` → model spike → local Docker run → in-depth tests |
 | 19:20 | Core engine done on `feat/core-engine`: T05–T10 verified (109 tests incl. Night 0 = 40/40 checks, live-server replay, load test 6 nights × 30-burst with no errors). Compiler branch's keywords/schema/guards merged early; keyword sets identical | Ahead of plan (Checkpoint A was 20:20) |
 | 19:00 | Work split: compiler (T04, T11, T12) → second Claude agent on `feat/rule-compiler` per `docs/BRIEF_RULE_COMPILER.md`; core → this session on `feat/core-engine` | Parallel branches |

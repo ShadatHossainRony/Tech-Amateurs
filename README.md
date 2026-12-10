@@ -196,7 +196,7 @@ All configuration comes from environment variables. Secrets never go in the repo
 | Variable | Default | Meaning |
 |---|---|---|
 | `OPENAI_API_KEY` | — | Required. In `.env` locally and on the VPS; never committed |
-| `NW_MODEL` | *(set after the spike)* | OpenAI model used to compile rules |
+| `NW_MODEL` | `gpt-5.4-mini` | OpenAI model used to compile rules (chosen by measurement, see DECISIONS D13) |
 | `NW_REASONING_EFFORT` | `low` | Used only with reasoning models (latency vs. care; tuned in the spike) |
 | `NW_TEMPERATURE` | `0` | Used only with non-reasoning models |
 | `NW_COMPILER_MODE` | `llm` | `llm` or `fixtures` (offline, pre-compiled rules only) |
