@@ -22,6 +22,8 @@ log = logging.getLogger("nightwatch.compiler.guards")
 _QUOTED = re.compile(r'"([^"]*)"|“([^”]*)”')
 _INT = re.compile(r"(?<![\w.])(-?\d+)(?!\w)")
 _WINDOW = re.compile(r"_(\d+)m(?:_|$)")
+# numbers that are part of a keyword's meaning besides its window (filters), so a text naming them is fine
+_KEYWORD_NUMBERS = {"f.small_card_10m": {100}, "f.dev_big_60m": {10000}}
 
 _APOS = r"['’]"
 _DECISION_WORDS = {
@@ -133,6 +135,10 @@ def _values(compiled: dict) -> tuple[set, set, set]:
             m = _WINDOW.search(fact)
             if m:
                 windows.add(int(m.group(1)))
+            windows.update(_KEYWORD_NUMBERS.get(fact, ()))
+        elif isinstance(fact, str) and fact.startswith(UNDEFINED_PREFIX):
+            # an undefined concept may carry its own number ("failed logins in the 35 minutes before")
+            windows.update(int(n) for n in _INT.findall(fact[len(UNDEFINED_PREFIX):]))
     return ints, strings, windows
 
 
