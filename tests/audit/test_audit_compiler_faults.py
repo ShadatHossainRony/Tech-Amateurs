@@ -1,6 +1,6 @@
 """Audit: compiler fault injection with a fake OpenAI client, voting ON (NW_COMPILE_VOTES=2). No network.
 
-A failing test here is a FINDING (see audit/findings/compiler.md), not a broken test.
+A failing test here is a FINDING (see audit/HIDDEN_TEST_AUDIT.md), not a broken test.
 """
 
 import asyncio

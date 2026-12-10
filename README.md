@@ -219,7 +219,7 @@ flowchart LR
 
 * **The contract:** the core-engine agent and the compiler agent worked on separate branches against a written interface (`RuleCompiler` / `RulesetHandle`), checked by a shared keyword-table test.
 * **Every judgement call** where the spec was silent: [Design decisions](#design-decisions-where-the-spec-is-silent).
-* **The audit:** findings, fixes and readiness report in [`audit/`](audit/). For example, it found that a single
+* **The audit:** what it found and how each issue was fixed: [`audit/HIDDEN_TEST_AUDIT.md`](audit/HIDDEN_TEST_AUDIT.md). For example, it found that a single
   rate-limited API call could disable a rule for a whole night. It was fixed with a regression test before
   submission.
 
@@ -317,7 +317,7 @@ tests/audit/         the six independent adversarial audit suites
 tests/live/          live-LLM nights and hard compiler cases
 tests/compiler_eval/ 57-case translation corpus + runner      scripts/   load test, model benchmark
 docs/                SPEC (spec digest), ARCHITECTURE, COMPILER
-audit/               audit tracker, findings, coverage matrix, performance and deployment reports
+audit/               findings & fixes, keyword coverage matrix, performance and deployment reports
 deploy/              Caddyfile, runbook       Dockerfile · docker-compose.yml
 ```
 </details>

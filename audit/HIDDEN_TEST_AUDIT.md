@@ -1,8 +1,8 @@
 # Hidden-test audit: consolidated findings
 
 Six independent audits ran in parallel, 20:36–20:47 BST, 10 Dec 2026. Each derived its expected results from the
-official Problem Statement and Rule Language, not from our code. Detailed per-area findings (file:line, scenario,
-expected vs actual, root cause) are in [`findings/`](findings/). The test suites are in `tests/audit/`.
+official Problem Statement and Rule Language, not from our code. The six audit suites (every finding below has a test there)
+are in [`tests/audit/`](../tests/audit/).
 
 ## Findings and their status
 

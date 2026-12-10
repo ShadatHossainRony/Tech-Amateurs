@@ -21,3 +21,6 @@ demo/
 docs/DECISIONS.md
 docs/PLAN.md
 docs/BRIEF_RULE_COMPILER.md
+audit/AUDIT_TASKS.md
+audit/FINAL_READINESS_REPORT.md
+audit/findings/
