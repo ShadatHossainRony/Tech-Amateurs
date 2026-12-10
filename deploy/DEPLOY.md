@@ -28,7 +28,7 @@ sudo usermod -aG docker $USER && newgrp docker
 ## 2. Get the code and configure
 
 ```bash
-git clone https://github.com/ShadatHossainRony/Tech-Amateurs.git night-watch && cd night-watch
+git clone https://github.com/ShadatHossainRony/Tech-Amateurs.git && cd Tech-Amateurs
 git checkout main            # after the final merge; feat/core-engine until then
 cp .env.example .env
 nano .env                    # set OPENAI_API_KEY, NW_MODEL, DOMAIN; keep NW_COMPILER_MODE=llm

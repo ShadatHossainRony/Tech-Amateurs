@@ -9,7 +9,7 @@ recording is fast and identical.
 ## Before recording
 
 ```bash
-cd night-watch            # the repo
+cd Tech-Amateurs          # the repo folder (default clone name)
 bash demo/rehearse.sh     # must end with "failed: 0"
 clear
 source demo/setup.sh      # fresh session ids for the recording + helpers: post, wave, rush
