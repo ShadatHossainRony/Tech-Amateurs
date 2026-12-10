@@ -45,7 +45,7 @@ def load_settings() -> Settings:
         cache_path=PROJECT_ROOT / _env("NW_CACHE_PATH", "data/compile_cache.jsonl"),
         compile_timeout_s=float(_env("NW_COMPILE_TIMEOUT_S", "6.0")),
         request_budget_s=float(_env("NW_REQUEST_BUDGET_S", "7.0")),
-        gap_grace_s=float(_env("NW_GAP_GRACE_MS", "500")) / 1000.0,
+        gap_grace_s=float(_env("NW_GAP_GRACE_MS", "1500")) / 1000.0,
         reason_policy=_env("NW_REASON_POLICY", "all_matched"),
         session_ttl_s=float(_env("NW_SESSION_TTL_S", "7200")),
         log_level=_env("LOG_LEVEL", "INFO").upper(),

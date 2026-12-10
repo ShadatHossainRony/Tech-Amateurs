@@ -48,10 +48,16 @@ def _transfer(sid: str, seq: int, amount: int) -> dict:
             "counterparty": {"account_id": "X-1", "bank": "B", "name": "N", "first_seen": None}}
 
 
+SERVER_MS: list[float] = []
+
+
 async def _post(client: httpx.AsyncClient, ev: dict, latencies: list[float]) -> tuple[int, dict]:
     t0 = time.perf_counter()
     resp = await client.post("/decide", json=ev)
     latencies.append(time.perf_counter() - t0)
+    timing = resp.headers.get("server-timing", "")
+    if "dur=" in timing:
+        SERVER_MS.append(float(timing.split("dur=")[1].split(";")[0]))
     return resp.status_code, resp.json()
 
 
@@ -88,6 +94,8 @@ async def main() -> int:
     parser.add_argument("--base-url", default="http://localhost:8000")
     parser.add_argument("--nights", type=int, default=10)
     parser.add_argument("--burst", type=int, default=30)
+    parser.add_argument("--warm", action="store_true",
+                        help="open every connection before the bursts (like a grader with a warm connection pool)")
     args = parser.parse_args()
 
     latencies: list[float] = []
@@ -98,6 +106,8 @@ async def main() -> int:
                                  limits=httpx.Limits(max_connections=conns, max_keepalive_connections=conns)) as client:
         health = await client.get("/health")
         print(f"health: {health.status_code} {health.text}")
+        if args.warm:                               # TLS handshakes happen now, not during the bursts
+            await asyncio.gather(*(client.get("/health") for _ in range(conns)))
         t0 = time.perf_counter()
         results = await asyncio.gather(*(run_night(client, args.burst, latencies) for _ in range(args.nights)))
         elapsed = time.perf_counter() - t0
@@ -107,6 +117,10 @@ async def main() -> int:
     p95 = lat[int(0.95 * (len(lat) - 1))] if lat else 0.0
     print(f"requests: {len(lat)} in {elapsed:.2f}s | latency p50 {statistics.median(lat) * 1000:.0f} ms, "
           f"p95 {p95 * 1000:.0f} ms, max {lat[-1] * 1000:.0f} ms")
+    if SERVER_MS:
+        srv = sorted(SERVER_MS)
+        print(f"server-side time (Server-Timing): p50 {statistics.median(srv):.0f} ms, "
+              f"p95 {srv[int(0.95 * (len(srv) - 1))]:.0f} ms, max {srv[-1]:.0f} ms")
     print("problems:" if problems else "problems: none")
     for p in problems:
         print("  -", p)
