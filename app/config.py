@@ -29,6 +29,8 @@ class Settings:
     compile_timeout_s: float
     request_budget_s: float
     gap_grace_s: float          # safety margin on top of config.gap_timeout_ms (DECISIONS D7)
+    gap_quiet_s: float          # extend the gap wait while the night still receives events…
+    gap_max_s: float            # …up to this total (from the first waiting arrival)
     reason_policy: str          # "all_matched" | "final_decision_only"
     session_ttl_s: float
     log_level: str
@@ -46,6 +48,8 @@ def load_settings() -> Settings:
         compile_timeout_s=float(_env("NW_COMPILE_TIMEOUT_S", "6.0")),
         request_budget_s=float(_env("NW_REQUEST_BUDGET_S", "7.0")),
         gap_grace_s=float(_env("NW_GAP_GRACE_MS", "1500")) / 1000.0,
+        gap_quiet_s=float(_env("NW_GAP_QUIET_MS", "1000")) / 1000.0,
+        gap_max_s=float(_env("NW_GAP_MAX_MS", "4500")) / 1000.0,
         reason_policy=_env("NW_REASON_POLICY", "all_matched"),
         session_ttl_s=float(_env("NW_SESSION_TTL_S", "7200")),
         log_level=_env("LOG_LEVEL", "INFO").upper(),

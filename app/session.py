@@ -46,7 +46,8 @@ class Slot:
 
 
 class Session:
-    def __init__(self, start: dict, fp: str, compiler: Any, budget_s: float, gap_grace_s: float = 0.0):
+    def __init__(self, start: dict, fp: str, compiler: Any, budget_s: float, gap_grace_s: float = 0.0,
+                 gap_quiet_s: float = 0.0, gap_max_s: float = 0.0):
         loop = asyncio.get_running_loop()
         cfg = start["config"]
         self.id: str = start["session_id"]
@@ -54,6 +55,8 @@ class Session:
         self.budget_s = budget_s
         self.ledger = Ledger(cfg["accounts"], cfg["hold_capacity_per_hour"])
         self.gap_s = max(0, cfg["gap_timeout_ms"]) / 1000.0 + gap_grace_s
+        self.gap_quiet_s = gap_quiet_s          # keep waiting while the night still receives events…
+        self.gap_max_s = max(gap_max_s, self.gap_s)   # …but never longer than this (DECISIONS D7)
         self.history: list[dict] = []
         self.processed: dict[int, dict] = {}
         self.decisions: dict[int, str] = {}
@@ -146,8 +149,13 @@ class Session:
             waiting = [s for s in (self.slots[q] for q in self.pending) if s.seq > self.next_seq]
             if not waiting:
                 return
-            # A gap: next_seq is missing while later events wait (DECISIONS D7).
-            deadline = min(s.arrived for s in waiting) + self.gap_s
+            # A gap: next_seq is missing while later events wait (DECISIONS D7). Wait gap_s from the
+            # first waiting arrival; while events of this night keep arriving (a slow burst), extend
+            # until the night has been quiet for gap_quiet_s, capped at gap_max_s.
+            first = min(s.arrived for s in waiting)
+            deadline = first + self.gap_s
+            if self.gap_quiet_s > 0:
+                deadline = min(max(deadline, self.last_activity + self.gap_quiet_s), first + self.gap_max_s)
             now = loop.time()
             if now >= deadline:
                 low = min(s.seq for s in waiting)
@@ -197,17 +205,21 @@ class _EmptyHandle:
 
 
 class SessionManager:
-    def __init__(self, compiler: Any, budget_s: float, ttl_s: float, gap_grace_s: float = 0.0):
+    def __init__(self, compiler: Any, budget_s: float, ttl_s: float, gap_grace_s: float = 0.0,
+                 gap_quiet_s: float = 0.0, gap_max_s: float = 0.0):
         self.compiler = compiler
         self.budget_s = budget_s
         self.gap_grace_s = gap_grace_s
+        self.gap_quiet_s = gap_quiet_s
+        self.gap_max_s = gap_max_s
         self.ttl_s = ttl_s
         self.sessions: dict[str, Session] = {}
 
     async def handle(self, ev: dict, fp: str) -> Stored:
         session = self.sessions.get(ev["session_id"])
         if session is None:                                   # validation guarantees SESSION_START
-            self.sessions[ev["session_id"]] = Session(ev, fp, self.compiler, self.budget_s, self.gap_grace_s)
+            self.sessions[ev["session_id"]] = Session(ev, fp, self.compiler, self.budget_s, self.gap_grace_s,
+                                                       self.gap_quiet_s, self.gap_max_s)
             return Stored(200, ack_body())
         return await session.submit(ev, fp)
 

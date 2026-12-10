@@ -58,7 +58,10 @@ async def _post(client: httpx.AsyncClient, ev: dict, latencies: list[float]) -> 
     timing = resp.headers.get("server-timing", "")
     if "dur=" in timing:
         SERVER_MS.append(float(timing.split("dur=")[1].split(";")[0]))
-    return resp.status_code, resp.json()
+    try:
+        return resp.status_code, resp.json()
+    except ValueError:                              # e.g. a proxy error page: report it, don't crash
+        return resp.status_code, {"_raw": resp.text[:120], "_server": resp.headers.get("server")}
 
 
 async def run_night(client: httpx.AsyncClient, burst: int, latencies: list[float]) -> list[str]:

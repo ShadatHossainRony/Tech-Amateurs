@@ -4,6 +4,7 @@ import asyncio
 import random
 
 from app.main import app
+from app.session import SessionManager
 from tests.unit.helpers import login, post, start, transfer
 
 
@@ -87,3 +88,32 @@ async def test_nights_are_isolated(client):
 
 async def test_unknown_session_before_start(client):
     assert await post(client, transfer("NOPE", 2, 1, 1)) == (400, {"error": "UNKNOWN_SESSION"})
+
+
+async def test_slow_burst_extends_the_gap_wait(client, compiler):
+    """While events of the night keep arriving, a missing seq is not given up too early (D7)."""
+    app.state.manager = SessionManager(compiler, 7.0, 7200, gap_grace_s=0.0, gap_quiet_s=0.3, gap_max_s=1.5)
+    await post(client, start("SQ1", gap_ms=200))
+    tasks = []
+    for seq in (3, 4, 5):                                   # seq 2 is late; base wait alone (0.2 s) would give it up
+        tasks.append(asyncio.create_task(post(client, transfer("SQ1", seq, seq, 100))))
+        await asyncio.sleep(0.15)
+    late = await post(client, login("SQ1", 2, 1))           # arrives ~0.45 s after seq 3
+    results = await asyncio.gather(*tasks)
+    assert late[0] == 200 and all(r[0] == 200 for r in results)
+    assert [e["seq"] for e in app.state.manager.sessions["SQ1"].history] == [1, 2, 3, 4, 5]
+
+
+async def test_gap_wait_is_capped_even_with_traffic(client, compiler):
+    app.state.manager = SessionManager(compiler, 7.0, 7200, gap_grace_s=0.0, gap_quiet_s=0.3, gap_max_s=0.8)
+    await post(client, start("SQ2", gap_ms=200))
+    loop = asyncio.get_running_loop()
+    t0 = loop.time()
+    waiting = asyncio.create_task(post(client, transfer("SQ2", 3, 2, 100)))
+    extra = []
+    while not waiting.done() and loop.time() - t0 < 2.0:   # keep the night busy (duplicates wait, so fire them)
+        extra.append(asyncio.create_task(client.post("/decide", json=transfer("SQ2", 3, 2, 100))))
+        await asyncio.sleep(0.1)
+    status, _ = await waiting
+    await asyncio.gather(*extra)
+    assert status == 200 and 0.7 <= loop.time() - t0 < 1.3   # gave up at the cap, not later
