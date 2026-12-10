@@ -1,0 +1,15 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Secrets and runtime data (never commit)
+.env
+data/
+
+# Organizer material (not redistributed; Night 0 lives in tests/fixtures)
+problem_set/
+*.zip
+
+.DS_Store

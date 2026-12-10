@@ -1,0 +1,40 @@
+# Decisions and Assumptions Log
+
+Every choice that the spec does not dictate. **Status:** ✅ approved by the team · 🟡 proposed (needs review) ·
+⏳ pending input · 📌 fixed by the spec (recorded for clarity).
+
+| ID | Decision | Status | Why | Alternatives considered | Switch |
+|---|---|---|---|---|---|
+| D1 | **Python 3.12 + FastAPI + uvicorn, one worker, asyncio, in-memory state** | ✅ 18:35 | Big integers, fastest to write, a single event loop removes data races | TypeScript/Fastify (64-bit JSON integer problem), Go (slower to write) | — |
+| D2 | **Several matched rules: the most severe decision wins** (DECLINE > HOLD > APPROVE) | ✅ 18:35 | Spec step 6 reads like aggregation ("final decision… *any* matched DECLINE rule"), and stop flags only matter for decisions under this reading | First matched rule decides | `engine.SEVERITY` |
+| D3 | **`reason_codes` when rules match** = reasons of *all* matched rules in evaluation order, duplicates removed; `NONE` dropped when any other reason is present (`["NONE"]` only if nothing else). No match → `[default.reason]` | 🟡 | Spec: "from the matched rules… order matters… `["NONE"]` when there is nothing to report". Order only matters if several reasons appear | (b) reasons of matched rules whose decision equals the final decision; (c) reason of the first most-severe rule only | `NW_REASON_POLICY` = `all_matched` \| `final_decision_only` |
+| D4 | Freeze only when the final decision is DECLINE and a matched DECLINE rule has `freeze` | 📌 PS §10.2 | — | — | — |
+| D5 | **Always ACK `SESSION_START`/`RULES_UPDATE`; compile in the background; never answer 422** | 🟡 | 422 is never the expected answer (RL §1.8), so it can only lose that event's checks. Later events are graded against the correct rules either way | Compile synchronously and answer 422 on failure | — |
+| D6 | **Duplicate detection compares the canonical payload without `received_at`** | 🟡 | `received_at` reflects network delay and "no rule and no pipeline step uses it". A re-delivered copy might carry a different value, and treating that as a mismatch would cost idempotency marks | Compare everything | `session.FINGERPRINT_EXCLUDE` |
+| D7 | **Gap timer**: when `next_seq` is missing and later events wait, give up the whole gap at `earliest arrival among waiting events + gap_timeout_ms`, then continue | 🟡 | Stagger ≤ 100 ms and late copies ≥ 4 s after give-up leave a wide safe margin. Measuring from arrival keeps us aligned with the reference even when our worker was busy | Timer from when the worker noticed the gap; per-seq timers | — |
+| D8 | **Validation order**: JSON → object → envelope presence → envelope types → `UNKNOWN_TYPE` → `UNKNOWN_SESSION` → type fields presence → type fields types/values → `UNKNOWN_ACCOUNT` → (in session) duplicate / `PAYLOAD_MISMATCH` / `STALE_SEQ` | 🟡 | Each invalid test event has exactly one problem, so order only matters in edge cases. This order checks the cheapest, most general things first | — | — |
+| D9 | **Compile failure**: a rule that cannot be compiled (after one retry) or misses the deadline is treated as **never matching**; the other rules work normally | 🟡 | Most likely to keep the other rules' answers right | Fall back to the previous ruleset; use default for everything | — |
+| D10 | A `default` decision of HOLD (no rule matched) also uses hold capacity (step 5) | 🟡 | Step 5 says "the decision is HOLD", without restricting it to rules | Only rule HOLDs count | — |
+| D11 | A FRAUD verdict whose `ref_seq` was never processed (lost, given up, future) has no effect at all, not even payee marking | 🟡 | We never saw that transfer, so we cannot know its payee | — | — |
+| D12 | Undefined concepts compile to a leaf with fact `UNDEFINED:<what it said>`, which always reads missing. Such names are **left out** of `facts` | 🟡 | Spec: "echo them as null or leave them out"; leaving out is simplest | Echo as `null` | — |
+| D13 | **LLM provider: OpenAI**, Structured Outputs with a strict JSON schema. The specific model is picked by the team from the spike's measured accuracy and latency table | ✅ provider 18:45 · ⏳ model (Step 4) | Team's choice | Anthropic Claude | `NW_MODEL`, `NW_REASONING_EFFORT`, `NW_TEMPERATURE` |
+| D14 | **Hosting: the team's VPS.** Docker Compose (`app` + `caddy`), HTTPS via Caddy + Let's Encrypt, `restart: unless-stopped` | ✅ 18:45 · ⏳ domain | Always on, full control, no idle sleep | Railway, Fly.io, Render | — |
+| D15 | Organizer PDFs and zip are **not committed**; `Night_Watch_Night_0.json` is copied to `tests/fixtures/` | 🟡 | Avoid redistributing organizer documents; keep the practice night as a test | Commit everything | `.gitignore` |
+| D16 | stdlib `json` for parsing; `NaN`/`Infinity` constants are rejected as `MALFORMED_JSON` | 🟡 | Exact big integers; those constants are not valid JSON | orjson | — |
+| D17 | **Internal error policy**: never crash; log the event. Non-money events get the plain ACK. Money events get the rule default decision, with the ledger untouched if the error happened before step 7 | 🟡 | A well-formed answer can still pass some checks; a 500 passes none | Return 500 | — |
+| D18 | Sessions are evicted after 2 h without activity | 🟡 | Bounded memory over the 48 h window; nights are short | Keep forever | `NW_SESSION_TTL_S` |
+| D19 | A `SESSION_START` whose `seq` is not 1 is still accepted as the start (seq taken from the event) | 🟡 | Spec says seq 1 is always SESSION_START; we don't invent an error code for it | `INVALID_FIELD` | — |
+| D20 | The GitHub repo is owned by the team lead, who also records the video | ✅ 18:45 | — | — | — |
+
+## Open questions for the organizers (if a channel exists)
+
+1. How is the final decision chosen when several non-stop rules match (D2), and which reasons are reported (D3)?
+2. Does a duplicate delivery keep the same `received_at` (D6)?
+3. Where is the *Night Watch Participant Guidelines* document (conduct rules, submission form, video format)?
+
+## Change log
+
+| Time (BST) | Change |
+|---|---|
+| 18:35 | D1, D2 approved by the team. Log created |
+| 18:45 | D13 provider = OpenAI; D14 hosting = team VPS; D20 repo owner and video. Docs updated to match |
