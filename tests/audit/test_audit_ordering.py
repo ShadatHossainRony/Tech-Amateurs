@@ -1,6 +1,6 @@
 """Audit: ordering, gaps, stale events, idempotency, payload mismatch, rush hour, isolation (PS §6, §8.4).
 
-Expected values are derived by hand from docs/SPEC.md (PS §6, §10) and DECISIONS D6/D7, never from app code.
+Expected values are derived by hand from docs/SPEC.md (PS §6, §10) and design decision D6/D7, never from app code.
 """
 
 from __future__ import annotations

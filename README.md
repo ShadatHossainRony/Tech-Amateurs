@@ -217,8 +217,8 @@ flowchart LR
     F --> G["Verified live<br/>in production"]
 ```
 
-* **The contract** between the core-engine agent and the compiler agent: [`docs/BRIEF_RULE_COMPILER.md`](docs/BRIEF_RULE_COMPILER.md).
-* **Every judgement call** where the spec was silent: [`docs/DECISIONS.md`](docs/DECISIONS.md).
+* **The contract:** the core-engine agent and the compiler agent worked on separate branches against a written interface (`RuleCompiler` / `RulesetHandle`), checked by a shared keyword-table test.
+* **Every judgement call** where the spec was silent: [Design decisions](#design-decisions-where-the-spec-is-silent).
 * **The audit:** findings, fixes and readiness report in [`audit/`](audit/). For example, it found that a single
   rate-limited API call could disable a rule for a whole night. It was fixed with a regression test before
   submission.
@@ -299,7 +299,7 @@ Runbook: [`deploy/DEPLOY.md`](deploy/DEPLOY.md).
 | `NW_COMPILE_FAIL_BACKOFF_S` / `NW_COMPILE_RETRY_PAUSE_S` | `3` / `0.4` | Retry throttle / pause after an API error |
 | `NW_REQUEST_BUDGET_S` | `6.0` | Per-event budget; past it an event is dropped with no effect (2 s clear of the 8 s limit) |
 | `NW_GAP_GRACE_MS` / `NW_GAP_QUIET_MS` / `NW_GAP_MAX_MS` | `500` / `1000` / `4000` | Gap wait margin, extension while busy, cap |
-| `NW_REASON_POLICY` | `all_matched` | `reason_codes` policy (DECISIONS D3) |
+| `NW_REASON_POLICY` | `all_matched` | `reason_codes` policy (D3) |
 | `NW_COMPILER_MODE` | `llm` | `llm` or `fixtures` |
 | `NW_CACHE_PATH` / `NW_RULE_FIXTURES` | `data/compile_cache.jsonl` / `tests/fixtures/compiled_rules.json` | Compile cache and fixtures |
 | `NW_SESSION_TTL_S` / `LOG_LEVEL` / `PORT` | `7200` / `INFO` / `8000` | Eviction, logging, port |
@@ -316,11 +316,32 @@ tests/nights/        four nights with expected answers derived by hand from the 
 tests/audit/         the six independent adversarial audit suites
 tests/live/          live-LLM nights and hard compiler cases
 tests/compiler_eval/ 57-case translation corpus + runner      scripts/   load test, model benchmark
-docs/                SPEC (spec digest), ARCHITECTURE, DECISIONS, PLAN, COMPILER, BRIEF_RULE_COMPILER
+docs/                SPEC (spec digest), ARCHITECTURE, COMPILER
 audit/               audit tracker, findings, coverage matrix, performance and deployment reports
 deploy/              Caddyfile, runbook       Dockerfile · docker-compose.yml
 ```
 </details>
+
+## Design decisions where the spec is silent
+
+The official documents leave a few behaviours open. Our readings (referenced in code and docs by their ID):
+
+| ID | Decision |
+|---|---|
+| D2 | Several rules match → the **most severe decision wins** (DECLINE > HOLD > APPROVE) |
+| D3 | `reason_codes` = reasons of all matched rules in evaluation order, duplicates removed, `NONE` only if nothing else; no match → `[default.reason]` |
+| D5 | Never answer 422 (RL §1.8: it is never the expected answer). Rulesets are ACKed and compiled in the background |
+| D6 | A re-delivery that differs only in `received_at` is a duplicate, not a `PAYLOAD_MISMATCH` |
+| D7 | Gap wait: `gap_timeout_ms` + 0.5 s from the first waiting event, extended while new events arrive (1 s quiet), capped at 4 s; the whole gap is given up at once |
+| D8 | Validation order: JSON → envelope → type → session → fields → account → seq checks |
+| D9 | A rule that cannot be compiled counts as never matching; the rest of the ruleset (and its default) applies |
+| D10 | A default decision of HOLD also uses analyst capacity |
+| D11 | A verdict on a seq we never processed has no effect |
+| D12 | A concept the keyword table doesn't define compiles to `UNDEFINED` (always missing) and is left out of `facts` |
+| D13 | Rule compiler: OpenAI `gpt-5.4-mini`, low effort, chosen by measuring six models |
+| D17 | After an unexpected internal error, the answer matches the ledger: money-out → DECLINE with no effect |
+| D21 | Deadline guard: per-event budget 6 s; an event past it has no effect, as the grader treats late answers |
+| D22 | Compiler voting: two compiles compared by meaning, a third on disagreement |
 
 ## Known limitations
 

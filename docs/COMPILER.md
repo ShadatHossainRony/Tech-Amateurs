@@ -1,6 +1,6 @@
 # Rule compiler: notes, results and open questions
 
-Owner: rule-compiler branch (`feat/rule-compiler`). Interface: `docs/BRIEF_RULE_COMPILER.md` §3, unchanged.
+Owner: rule-compiler branch (`feat/rule-compiler`). Interface: `RuleCompiler` / `RulesetHandle` (app/rules/compiler.py), unchanged.
 
 ## What is here
 

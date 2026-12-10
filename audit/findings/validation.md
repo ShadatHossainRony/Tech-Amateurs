@@ -17,7 +17,7 @@ Only two confirmed bugs, both on inputs the grader is very unlikely to send.
 ## VAL-01: lone UTF-16 surrogate escape in any string gives HTTP 500 (P2)
 
 - **Spec:** PS §8.4 (every answer must be a graded status), PS §5 / SPEC §1 ("any other status … every check on
-  that event fails"); DECISIONS D17 ("never crash").
+  that event fails"); design decision D17 ("never crash").
 - **Scoring:** correctness checks of that event (all fail on a 500). No state or money effect: the crash happens
   before `manager.handle`, so the night is not touched (verified: a clean seq 2 afterwards would still work).
 - **Where:** `app/session.py:36` (`raw.encode("utf-8")` in `fingerprint`), called from `app/main.py:76`, which has no

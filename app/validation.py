@@ -1,4 +1,4 @@
-"""Request validation -> exact 400 error codes (PS §7, §8.4; check order: DECISIONS D8).
+"""Request validation -> exact 400 error codes (PS §7, §8.4; check order: design decision D8).
 
 A 400 changes no state, so everything here is a pure check against the request and, for
 UNKNOWN_SESSION / UNKNOWN_ACCOUNT, the sessions that already exist.

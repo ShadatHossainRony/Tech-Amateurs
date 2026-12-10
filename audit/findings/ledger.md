@@ -17,7 +17,7 @@ fallback path (D17), which a normal grader night should not reach.
 
 - **Severity:** P2 (financial inconsistency, but only after an unexpected exception in the pipeline)
 - **Spec reference:** PS §10.1 ("APPROVE on a money-out event debits the amount"), §10.2 step 7, §10.3 ("Only final
-  HOLDs use capacity"); DECISIONS D17 ("Money events get the rule **default** decision, with the ledger untouched if the
+  HOLDs use capacity"); design decision D17 ("Money events get the rule **default** decision, with the ledger untouched if the
   error happened before step 7").
 - **Scoring dimensions:** decision correctness, balance_after correctness on that event and on every later event of the
   same account (ledger divergence carries forward).

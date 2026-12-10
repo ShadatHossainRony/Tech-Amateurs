@@ -16,3 +16,8 @@ problem_set/
 
 # Video recording material (kept locally, not part of the submission)
 demo/
+
+# Internal working notes (kept locally, not part of the submission)
+docs/DECISIONS.md
+docs/PLAN.md
+docs/BRIEF_RULE_COMPILER.md

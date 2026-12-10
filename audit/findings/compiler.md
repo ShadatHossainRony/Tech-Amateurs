@@ -12,7 +12,7 @@ Files:
 
 ## CMP-01: a transient compile failure disables the rule for the whole ruleset (the handle never retries)
 - **Severity:** P1
-- **Spec:** DECISIONS D5 (compile in the background), D9 (a rule that fails to compile is treated as never matching). D9 is
+- **Spec:** design decision D5 (compile in the background), D9 (a rule that fails to compile is treated as never matching). D9 is
   meant for texts that *cannot* be compiled. Here a passing glitch (a 429 burst, a 5xx, a timeout) has the same permanent effect.
 - **Scoring dimensions:** decision accuracy (every money event after the RULES_UPDATE is judged without that rule), reasons/freeze/stop.
 - **Where:** `app/rules/compiler.py:426` (`RulesetHandle.__init__` takes one future per text, once);

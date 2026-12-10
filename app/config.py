@@ -28,7 +28,7 @@ class Settings:
     cache_path: Path
     compile_timeout_s: float
     request_budget_s: float
-    gap_grace_s: float          # safety margin on top of config.gap_timeout_ms (DECISIONS D7)
+    gap_grace_s: float          # safety margin on top of config.gap_timeout_ms (design decision D7)
     gap_quiet_s: float          # extend the gap wait while the night still receives events…
     gap_max_s: float            # …up to this total (from the first waiting arrival)
     reason_policy: str          # "all_matched" | "final_decision_only"

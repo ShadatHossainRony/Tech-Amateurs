@@ -17,7 +17,7 @@ AGE_BANDS = frozenset({"18-25", "26-35", "36-45", "46-59", "60+"})
 ENTRY_MODES = frozenset({"ONLINE", "POS"})
 VERDICTS = frozenset({"FRAUD", "LEGIT"})
 
-# Most severe decision wins when several rules match (DECISIONS D2).
+# Most severe decision wins when several rules match (design decision D2).
 SEVERITY = {"APPROVE": 1, "HOLD": 2, "DECLINE": 3}
 
 

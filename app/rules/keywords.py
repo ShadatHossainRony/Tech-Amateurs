@@ -1,7 +1,7 @@
 """The official keyword table of the Night Watch rule language (Rule Language §2).
 
 Pure data. Meanings are copied from the organizer PDF so the compiler prompt can show them verbatim.
-Interface contract: docs/BRIEF_RULE_COMPILER.md §3.1. Do not rename anything here.
+Interface contract shared with the engine (see tests/unit/test_keyword_contract.py). Do not rename anything here.
 """
 
 from __future__ import annotations

@@ -4,7 +4,7 @@ Audited 2026-12-10 20:36–21:00 BST. Tests: `tests/audit/test_audit_deadline.py
 No P0 in code: the deadline guard (D21) holds in every injected fault; no money effect after the budget.
 
 ## DL-01 — D17 fallback always answers APPROVE, not the rule default (P2)
-- Spec: DECISIONS D17 ("money events get the rule default decision, ledger untouched if before step 7").
+- Spec: design decision D17 ("money events get the rule default decision, ledger untouched if before step 7").
 - Scoring: decision / reason_codes checks of that event; balance checks if the grader's answer was APPROVE (we did not debit).
 - Where: `app/session.py:194-201` (`_fallback_body`), called from `app/session.py:182-186`.
 - Scenario: any exception inside `pipeline.process` for a money event (injected: `Ledger.debit` / `Ledger.reserve` raise once).

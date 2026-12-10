@@ -40,7 +40,7 @@ Each row was verified by executed tests:
 - **LLM availability and quota during the 48 h window:** mitigated by the cache, voting and retries; the key has
   2M tokens/min.
 - **A VPS reboot:** check `systemctl is-enabled docker`.
-- **Spec ambiguities where the team picked a reading** (`docs/DECISIONS.md`): D2 (most severe wins), D3 (reason
+- **Spec ambiguities where the team picked a reading** (README, "Design decisions"): D2 (most severe wins), D3 (reason
   order), D6 (received_at ignored for duplicates).
 
 ## Readiness

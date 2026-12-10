@@ -1,6 +1,6 @@
 # Audit: ordering, gaps, stale events, idempotency, payload mismatch, rush hour, isolation
 
-Auditor area: PS §6, §8.4 (SPEC §2, §5, §6.4; DECISIONS D6, D7, D11, D21).
+Auditor area: PS §6, §8.4 (SPEC §2, §5, §6.4; design decision D6, D7, D11, D21).
 Test file: `tests/audit/test_audit_ordering.py`. Final run at 20:44 BST: **41 passed, 1 skipped, 0 failed** (28.4 s).
 Production gap settings were used where timing matters (`gap_grace_s=0.5, gap_quiet_s=1.0, gap_max_s=4.0`).
 
@@ -14,7 +14,7 @@ The items below are design flags and one theoretical edge. None is a reproduced 
 
 - **Severity:** P3 (latency only; no score effect found)
 - **Spec reference:** PS §6 timing table: gap timeout 1500 ms. Organizer clarification: one combined 1500 ms timer.
-  DECISIONS D7: 2.0 s base, extended while the night is active, capped at 4.0 s.
+  design decision D7: 2.0 s base, extended while the night is active, capped at 4.0 s.
 - **Scoring dimensions:** Out-of-order handling (12), and indirectly the 8-second rule.
 - **Location:** `app/session.py:43-48` (`gap_s`, `gap_max_s`), `app/session.py:106` (`last_activity = now` for
   *every* submit), `app/session.py:155-158` (the deadline computation).
@@ -35,7 +35,7 @@ The items below are design flags and one theoretical edge. None is a reproduced 
 
 - **Severity:** P3 (spec ambiguity flag)
 - **Spec reference:** PS §6: "The same event may reach you more than once (same seq, same payload)". PS §7: `seq`
-  says "A duplicate delivery has the same seq". DECISIONS D6.
+  says "A duplicate delivery has the same seq". design decision D6.
 - **Scoring dimensions:** Idempotency (9).
 - **Location:** `app/session.py:25` (`FINGERPRINT_EXCLUDE = {"received_at"}`).
 - **Scenario:** Seq 2 arrives again, identical except for `received_at`.

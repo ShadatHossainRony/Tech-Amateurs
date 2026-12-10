@@ -2,7 +2,7 @@
 
 A condensed and complete restatement of what the organizers specified. **PS** = *Night Watch Problem Statement*,
 **RL** = *Night Watch Rule Language* (both in `problem_set/`). Where the spec is silent, we mark it **[gap]** and
-point to the decision in [`DECISIONS.md`](DECISIONS.md).
+point to the [design decisions in the README](../README.md#design-decisions-where-the-spec-is-silent).
 
 ---
 
@@ -154,7 +154,7 @@ Enum values must match exactly. Fields not listed are ignored by the grader.
   with that seq, or never does.
 * A 422 **does** take its seq's turn, and a duplicate gets the same 422. After a failed `SESSION_START` the night has
   config and accounts but no rules (default decision). After a failed `RULES_UPDATE` the previous ruleset stays.
-* **[gap]** Check order when several checks could apply: see DECISIONS D8.
+* **[gap]** Check order when several checks could apply: see design decision D8.
 
 ---
 
@@ -238,7 +238,7 @@ condition      { "fact": keyword, "op": operator, "value": v }
   `stop: true`, no later rule is evaluated. A stop rule that does not match has no effect.
 * The ruleset in force for an event is the one from `SESSION_START` or the latest `RULES_UPDATE` before it.
 * **[gap] Several matched rules.** The spec does not say how one final decision comes from several matched rules.
-  **Approved: the most severe decision wins** (`DECLINE` > `HOLD` > `APPROVE`). `reason_codes` policy: DECISIONS D3.
+  **Approved: the most severe decision wins** (`DECLINE` > `HOLD` > `APPROVE`). `reason_codes` policy: design decision D3.
 
 ### 7.2 Conditions and operators (RL §1.3–1.4)
 

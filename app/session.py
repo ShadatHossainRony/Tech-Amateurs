@@ -20,7 +20,7 @@ from app.ledger import Ledger
 
 log = logging.getLogger("nightwatch.session")
 
-# Fields ignored when deciding whether a re-delivery is a duplicate (DECISIONS D6).
+# Fields ignored when deciding whether a re-delivery is a duplicate (design decision D6).
 FINGERPRINT_EXCLUDE = frozenset({"received_at"})
 
 
@@ -56,7 +56,7 @@ class Session:
         self.ledger = Ledger(cfg["accounts"], cfg["hold_capacity_per_hour"])
         self.gap_s = max(0, cfg["gap_timeout_ms"]) / 1000.0 + gap_grace_s
         self.gap_quiet_s = gap_quiet_s          # keep waiting while the night still receives events…
-        self.gap_max_s = max(gap_max_s, self.gap_s)   # …but never longer than this (DECISIONS D7)
+        self.gap_max_s = max(gap_max_s, self.gap_s)   # …but never longer than this (design decision D7)
         self.history: list[dict] = []
         self.processed: dict[int, dict] = {}
         self.decisions: dict[int, str] = {}
@@ -151,7 +151,7 @@ class Session:
             waiting = [s for s in (self.slots[q] for q in self.pending) if s.seq > self.next_seq]
             if not waiting:
                 return
-            # A gap: next_seq is missing while later events wait (DECISIONS D7). Wait gap_s from the
+            # A gap: next_seq is missing while later events wait (design decision D7). Wait gap_s from the
             # first waiting arrival; while events of this night keep arriving (a slow burst), extend
             # until the night has been quiet for gap_quiet_s, capped at gap_max_s.
             first = min(s.arrived for s in waiting)
@@ -194,7 +194,7 @@ class Session:
 
 
 def _fallback_body(session: Session, ev: dict) -> dict:
-    """Safest well-formed answer after an internal error (DECISIONS D17). The pipeline applies money effects
+    """Safest well-formed answer after an internal error (design decision D17). The pipeline applies money effects
     last, so after an error nothing was applied: the answer must say so. Money-out -> DECLINE (no effect, LED-01);
     money-in -> APPROVE only reflects the balance as it stands."""
     if ev["type"] not in MONEY_OUT and ev["type"] not in ("SALARY_CREDIT", "REMITTANCE_IN"):

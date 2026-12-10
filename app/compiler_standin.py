@@ -1,4 +1,4 @@
-"""Fixtures-only stand-in for the rule compiler (same interface as BRIEF_RULE_COMPILER.md §3.3).
+"""Fixtures-only stand-in for the rule compiler (same interface as app/rules/compiler.py).
 
 Used until feat/rule-compiler is merged, and by tests. It knows only the rule texts in the
 fixtures file (plus any registered with `register`).

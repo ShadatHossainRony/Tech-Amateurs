@@ -1,4 +1,4 @@
-"""Condition and ruleset evaluation (RL §1.2–1.4; DECISIONS D2, D3).
+"""Condition and ruleset evaluation (RL §1.2–1.4; design decision D2, D3).
 
 Compiled rules come from the rule compiler as plain dicts:
     {"id", "priority", "when": condition, "then": {"decision", "reason", "freeze"}, "stop"}

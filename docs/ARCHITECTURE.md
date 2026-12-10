@@ -1,7 +1,7 @@
 # Architecture
 
-How Night Watch is built and why. The *what* is in [`SPEC.md`](SPEC.md); the open choices are in
-[`DECISIONS.md`](DECISIONS.md). This describes the system as deployed (10 Dec 2026, 21:00 BST).
+How Night Watch is built and why. The *what* is in [`SPEC.md`](SPEC.md); the open choices are the
+[design decisions in the README](../README.md#design-decisions-where-the-spec-is-silent). This describes the system as deployed (10 Dec 2026, 21:00 BST).
 
 ---
 
@@ -26,7 +26,7 @@ How Night Watch is built and why. The *what* is in [`SPEC.md`](SPEC.md); the ope
 | HTTP | FastAPI + uvicorn, **one worker**, keep-alive 300 s | Async; two routes; in-memory state needs one process; keep-alive longer than Caddy's reuse window avoids 502s |
 | Concurrency | asyncio, one event loop | State changes happen between `await`s, so there are no data races; one worker task per night |
 | JSON | stdlib `json` | Exact big integers; `NaN`/`Infinity` and lone surrogates rejected as `MALFORMED_JSON` |
-| LLM | OpenAI `gpt-5.4-mini`, low reasoning effort, Structured Outputs | Chosen by measurement (DECISIONS D13): perfect accuracy with the shortest worst-case latency |
+| LLM | OpenAI `gpt-5.4-mini`, low reasoning effort, Structured Outputs | Chosen by measurement (design decision D13): perfect accuracy with the shortest worst-case latency |
 | Storage | In memory; compile cache appended to `data/compile_cache.jsonl` | Nights are short and isolated; only compiled rules are worth keeping |
 | Edge | Caddy 2 (automatic Let's Encrypt), Docker Compose | Always-on VPS; HTTPS with no manual certificates |
 | Tests | pytest + pytest-asyncio + httpx; a grader-style replay harness | 818 tests (§15) |
